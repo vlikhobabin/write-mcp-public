@@ -1,0 +1,223 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<HTTPService uuid="967b965d-0e69-4280-b2f8-7ab92852c9c9">
+		<Properties>
+			<Name>AIR_DataWrite</Name>
+			<Synonym>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>AI Data Write HTTP-сервис</v8:content>
+				</v8:item>
+			</Synonym>
+			<Comment>HTTP-сервис AIDataWrite: ping/info, preview, apply и статус операции; допуск - фактическая полноправность текущего HTTP-сеанса по БСП.</Comment>
+			<RootURL>ai-data-write</RootURL>
+			<ReuseSessions>DontUse</ReuseSessions>
+			<SessionMaxAge>20</SessionMaxAge>
+		</Properties>
+		<ChildObjects>
+			<URLTemplate uuid="790f9d65-9691-4890-8e66-16a46e81d0bf">
+				<Properties>
+					<Name>Ping</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Ping</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Диагностическая проверка доступности сервиса.</Comment>
+					<Template>/ping/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="a11d6059-0964-4a98-8955-718a3bd9546c">
+						<Properties>
+							<Name>GET</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>GET</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>GET</HTTPMethod>
+							<Handler>Пинг</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+			<URLTemplate uuid="c440fbc1-37be-4e59-9edc-9f05030b2393">
+				<Properties>
+					<Name>ServiceInfo</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Информация о сервисе</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Служебная информация о сборке, admission и ограничениях.</Comment>
+					<Template>/info/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="9f6c138c-8903-4e06-9553-12f1703298b3">
+						<Properties>
+							<Name>GET</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>GET</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>GET</HTTPMethod>
+							<Handler>Информация</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+			<URLTemplate uuid="dcc2858e-e834-49cc-9ab8-4566b28f8367">
+				<Properties>
+					<Name>Preview</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Preview операции</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Допуск и предпросмотр constant.set без записи бизнес-данных.</Comment>
+					<Template>/v1/operations/preview/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="85e83897-9776-4109-81b7-a28e537f5807">
+						<Properties>
+							<Name>POST</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>POST</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>POST</HTTPMethod>
+							<Handler>Предпросмотр</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+			<URLTemplate uuid="de2d5ba9-4c36-4288-8684-83f951be0c3b">
+				<Properties>
+					<Name>Apply</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Применение операции</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Применение сохранённого плана preview ровно один раз.</Comment>
+					<Template>/v1/operations/apply/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="0574ff4c-01ed-4794-af5a-623fc99f5b09">
+						<Properties>
+							<Name>POST</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>POST</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>POST</HTTPMethod>
+							<Handler>Применение</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+			<URLTemplate uuid="fc3419d4-4034-4524-97a8-c19c293bc828">
+				<Properties>
+					<Name>Status</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Статус операции</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Статус, сохранённый результат и аудит операции; данные не изменяет.</Comment>
+					<Template>/v1/operations/{operationId}/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="3fb4dde1-0d5d-47cb-9a31-0f147d89acb0">
+						<Properties>
+							<Name>GET</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>GET</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>GET</HTTPMethod>
+							<Handler>Статус</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+			<URLTemplate uuid="5d87d615-d19c-4c7e-b78d-4450bc8170a0">
+				<Properties>
+					<Name>MetadataObjects</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Список объектов метаданных</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Список корневых объектов разрешённого класса по метаданным текущей ИБ; значения не читаются.</Comment>
+					<Template>/v1/metadata/objects/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="479bde1b-fcfe-4fb2-99ac-9ea9bf0f65c1">
+						<Properties>
+							<Name>GET</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>GET</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>GET</HTTPMethod>
+							<Handler>СписокМетаданных</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+			<URLTemplate uuid="539d1fe1-99b4-468a-b730-287bcda4e19e">
+				<Properties>
+					<Name>MetadataDescription</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Описание объекта метаданных</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Описание корневого объекта метаданных по полному имени; схема не является разрешением записи.</Comment>
+					<Template>/v1/metadata/description/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="d388decd-12de-4f96-b49f-032329e24d07">
+						<Properties>
+							<Name>GET</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>GET</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>GET</HTTPMethod>
+							<Handler>ОписаниеМетаданных</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+		</ChildObjects>
+	</HTTPService>
+</MetaDataObject>
