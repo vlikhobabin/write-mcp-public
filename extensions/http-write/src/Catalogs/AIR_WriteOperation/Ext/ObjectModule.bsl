@@ -158,7 +158,10 @@
 
 Функция ПрименениеКорректно()
 
-	ТребуетсяСсылка = OperationKind <> "constant.set";
+	// У записи регистра сведений нет типизированной ссылки-результата:
+	// она адресуется полным ключом, а результат связывается хешем.
+	ТребуетсяСсылка = OperationKind <> "constant.set"
+		И Не AIR_WriteCore.ЭтоОперацияРегистра(OperationKind);
 	Возврат AcceptedAt <> Дата(1, 1, 1)
 		И Outcome = "applied"
 		И ErrorCode = ""
@@ -180,15 +183,28 @@
 	Если ErrorCode = "apply_failed" Тогда
 		Возврат TerminalHTTPStatus = 500;
 	КонецЕсли;
-	// Только сохранённый opt-in-план создания элемента допускает
-	// подтверждённый rollback с именованным отказом прав/допуска. Прежние
-	// планы и остальные виды операций этот код не получают.
-	Если OperationKind = "object.create"
-		И DescriptorVersion = 1
-		И (ErrorCode = "user_not_admitted" ИЛИ ErrorCode = "operation_not_allowed")
-		И TerminalHTTPStatus = 403
-		И AIR_WriteCore.ЭтоСтрокаПланаСозданияПоМетаданным(Plan) Тогда
-		Возврат Истина;
+	// Сохранённый opt-in-план создания элемента и план записи регистра
+	// допускают подтверждённый rollback с именованным отказом прав/допуска.
+	// Прежние планы и остальные виды операций этот код не получают.
+	Если (ErrorCode = "user_not_admitted" ИЛИ ErrorCode = "operation_not_allowed")
+		И TerminalHTTPStatus = 403 Тогда
+		Если OperationKind = "object.create"
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаСозданияПоМетаданным(Plan) Тогда
+			Возврат Истина;
+		КонецЕсли;
+		Если AIR_WriteCore.ЭтоОперацияРегистра(OperationKind)
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаРегистра(Plan) Тогда
+			Возврат Истина;
+		КонецЕсли;
+		Если AIR_WriteCore.ЭтоОперацияДокумента(OperationKind)
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаДокумента(Plan) Тогда
+			// document-v1: подтверждённый rollback с именованным отказом
+			// прав/допуска не подменяется общим apply_failed 500.
+			Возврат Истина;
+		КонецЕсли;
 	КонецЕсли;
 
 	Возврат Ложь;

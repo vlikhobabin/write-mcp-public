@@ -1,7 +1,7 @@
 ﻿////////////////////////////////////////////////////////////////////////////////
 // Модуль HTTP-сервиса AIR_DataWrite расширения AIDataWrite.
 //
-// Маршруты 0.2.0:
+// Маршруты 0.3.0:
 //   GET  /hs/ai-data-write/ping/ - доступность;
 //   GET  /hs/ai-data-write/info/ - сборка, endpoints, admission и лимиты;
 //   POST /hs/ai-data-write/v1/operations/preview/ - допуск и preview;
