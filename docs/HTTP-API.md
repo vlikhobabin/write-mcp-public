@@ -4,10 +4,10 @@
 
 - Собранное расширение: [GitHub Release v0.3.0](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.3.0).
 - Установка и права: [руководство 1С](1C-DEVELOPER-GUIDE.md).
-- Исходники маршрутов: [`src/HTTPServices/AIR_DataWrite.xml`](src/HTTPServices/AIR_DataWrite.xml),
-  [`Ext/Module.bsl`](src/HTTPServices/AIR_DataWrite/Ext/Module.bsl).
-- Схема метаданных: [`AIR_WriteMetadata`](src/CommonModules/AIR_WriteMetadata/Ext/Module.bsl);
-  допуск: [`AIR_WriteAdmission`](src/CommonModules/AIR_WriteAdmission/Ext/Module.bsl).
+- Исходники маршрутов: [`src/HTTPServices/AIR_DataWrite.xml`](../extensions/http-write/src/HTTPServices/AIR_DataWrite.xml),
+  [`Ext/Module.bsl`](../extensions/http-write/src/HTTPServices/AIR_DataWrite/Ext/Module.bsl).
+- Схема метаданных: [`AIR_WriteMetadata`](../extensions/http-write/src/CommonModules/AIR_WriteMetadata/Ext/Module.bsl);
+  допуск: [`AIR_WriteAdmission`](../extensions/http-write/src/CommonModules/AIR_WriteAdmission/Ext/Module.bsl).
 
 ## 1. Границы
 
@@ -36,7 +36,7 @@ export AIDW_USER='<пользователь ИБ>'
   `requestedUser` нет. `X-Correlation-Id` не аутентифицирует. Платформа может
   ответить `401`/`403` до BSL без JSON — это платформенный отказ.
 - Нужен `Use` на конкретный метод. В поставке его даёт
-  [`AIR_HTTPWrite`](src/Roles/AIR_HTTPWrite/Ext/Rights.xml), но подойдёт любая
+  [`AIR_HTTPWrite`](../extensions/http-write/src/Roles/AIR_HTTPWrite/Ext/Rights.xml), но подойдёт любая
   роль с `Use` на нужный метод; `Use` не даёт прав на бизнес-данные.
 - Для metadata GET и preview/apply BSL требует фактического именованного
   пользователя с полноправностью по БСП
@@ -2096,4 +2096,4 @@ GET по известному `operationId` до терминального ст
 
 - [Руководство для разработчика 1С](1C-DEVELOPER-GUIDE.md).
 - [Договоры из PHP](PHP-CLIENT-GUIDE.md) и [договоры из Python](PYTHON-CLIENT-GUIDE.md).
-- [Описание поставки](../../README.md).
+- [Описание поставки](../README.md).

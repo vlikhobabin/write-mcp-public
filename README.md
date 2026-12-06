@@ -18,12 +18,19 @@
 
 ## Документация
 
-- [Руководство разработчика 1С](extensions/http-write/1C-DEVELOPER-GUIDE.md): установка,
+- [Руководство разработчика 1С](docs/1C-DEVELOPER-GUIDE.md): установка,
   публикация, доступ и проверка результата.
-- [HTTP API](extensions/http-write/HTTP-API.md): операции, типы, маршруты, ошибки и границы
+- [HTTP API](docs/HTTP-API.md): операции, типы, маршруты, ошибки и границы
   регистров сведений и документов.
-- [PHP](extensions/http-write/PHP-CLIENT-GUIDE.md) и [Python](extensions/http-write/PYTHON-CLIENT-GUIDE.md):
+- [PHP](docs/PHP-CLIENT-GUIDE.md) и [Python](docs/PYTHON-CLIENT-GUIDE.md):
   создание договора и добавление строк `бит_СтатьиОборотов` отдельными запросами.
+- [Идентичности расширения](extensions/http-write/src/IDENTITIES.md): UUID
+  объектов и типов.
+
+Word-копии: [1С](docs/1c-developer-guide-ru.docx),
+[HTTP API](docs/http-api-ru.docx), [PHP](docs/php-client-guide-ru.docx),
+[Python](docs/python-client-guide-ru.docx), [README](docs/readme-ru.docx),
+[идентичности](docs/identities-ru.docx).
 
 ## Сборка и проверка
 

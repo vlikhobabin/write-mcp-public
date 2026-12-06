@@ -12,7 +12,7 @@
 | [Справочник HTTP API](HTTP-API.md) | Маршруты, форматы, типы, лимиты и ошибки |
 | [Пример для PHP](PHP-CLIENT-GUIDE.md) | `curl`: создать договор, добавить строки и проверить статус |
 | [Пример для Python](PYTHON-CLIENT-GUIDE.md) | Тот же сценарий на стандартной библиотеке |
-| [Сборка и сопровождение](../../README.md) | Исходники Designer XML/BSL, проверенная сборка и ограничения |
+| [Сборка и сопровождение](../README.md) | Исходники Designer XML/BSL, проверенная сборка и ограничения |
 
 ## Возможности текущих исходников
 
@@ -44,7 +44,7 @@
 ## Подготовка информационной базы
 
 1. Сверьте целевую тестовую ИБ, сборку платформы/веб-модуля и контрольную сумму
-   [`AIDataWrite.cfe`](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.3.0) из [сведений о сборке](../../README.md#сборка-и-проверка).
+   [`AIDataWrite.cfe`](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.3.0) из [сведений о сборке](../README.md#сборка-и-проверка).
    Сохраните восстановимую копию прежнего расширения перед обновлением.
 2. По отдельному разрешению загрузите CFE как расширение, проверьте конфигурацию
    и применимость, выполните обновление конфигурации ИБ для расширения. Сверьте
@@ -206,13 +206,13 @@ curl --silent --show-error --user "$AIDW_USER" --get \
 
 ## Где смотреть реализацию
 
-- [`AIR_WriteCore`](src/CommonModules/AIR_WriteCore/Ext/Module.bsl) — разбор
+- [`AIR_WriteCore`](../extensions/http-write/src/CommonModules/AIR_WriteCore/Ext/Module.bsl) — разбор
   операций, планы, блокировки, запись и проверки результата;
-- [`AIR_WriteAdmission`](src/CommonModules/AIR_WriteAdmission/Ext/Module.bsl) —
+- [`AIR_WriteAdmission`](../extensions/http-write/src/CommonModules/AIR_WriteAdmission/Ext/Module.bsl) —
   проверка допуска пользователя и видов операций;
-- [`AIR_WriteMetadata`](src/CommonModules/AIR_WriteMetadata/Ext/Module.bsl) —
+- [`AIR_WriteMetadata`](../extensions/http-write/src/CommonModules/AIR_WriteMetadata/Ext/Module.bsl) —
   точная схема объектов, не чтение значений;
-- [`AIR_WriteOperation`](src/Catalogs/AIR_WriteOperation.xml) и
-  [`AIR_WriteKeyBinding`](src/Catalogs/AIR_WriteKeyBinding.xml) — состояние
+- [`AIR_WriteOperation`](../extensions/http-write/src/Catalogs/AIR_WriteOperation.xml) и
+  [`AIR_WriteKeyBinding`](../extensions/http-write/src/Catalogs/AIR_WriteKeyBinding.xml) — состояние
   операции, аудит и привязка ключа идемпотентности; не очищайте их вручную
   для «повторного запуска».
