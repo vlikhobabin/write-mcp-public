@@ -161,7 +161,8 @@
 	// У записи регистра сведений нет типизированной ссылки-результата:
 	// она адресуется полным ключом, а результат связывается хешем.
 	ТребуетсяСсылка = OperationKind <> "constant.set"
-		И Не AIR_WriteCore.ЭтоОперацияРегистра(OperationKind);
+		И Не AIR_WriteCore.ЭтоОперацияРегистра(OperationKind)
+		И Не AIR_WriteCore.ЭтоОперацияНабораБухгалтерии(OperationKind);
 	Возврат AcceptedAt <> Дата(1, 1, 1)
 		И Outcome = "applied"
 		И ErrorCode = ""
@@ -188,6 +189,16 @@
 	// Прежние планы и остальные виды операций этот код не получают.
 	Если (ErrorCode = "user_not_admitted" ИЛИ ErrorCode = "operation_not_allowed")
 		И TerminalHTTPStatus = 403 Тогда
+		Если AIR_WriteCore.ЭтоСтрокаПланаСчетов(Plan)
+			И (OperationKind = "object.create"
+				ИЛИ OperationKind = "object.update"
+				ИЛИ OperationKind = "object.mark_deleted"
+				ИЛИ OperationKind = "object.delete")
+			И DescriptorVersion = 1 Тогда
+			// account-v1: именованный отказ прав/допуска сохраняется и не
+			// подменяется общим 500.
+			Возврат Истина;
+		КонецЕсли;
 		Если OperationKind = "object.create"
 			И DescriptorVersion = 1
 			И AIR_WriteCore.ЭтоСтрокаПланаСозданияПоМетаданным(Plan) Тогда
@@ -203,6 +214,50 @@
 			И AIR_WriteCore.ЭтоСтрокаПланаДокумента(Plan) Тогда
 			// document-v1: подтверждённый rollback с именованным отказом
 			// прав/допуска не подменяется общим apply_failed 500.
+			Возврат Истина;
+		КонецЕсли;
+		Если AIR_WriteCore.ЭтоОперацияПВХ(OperationKind)
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаПВХ(Plan) Тогда
+			// characteristic-type-v1: именованный отказ прав/допуска
+			// сохраняется и не подменяется общим 500.
+			Возврат Истина;
+		КонецЕсли;
+		Если (OperationKind = "object.create"
+				ИЛИ OperationKind = "object.update"
+				ИЛИ OperationKind = "object.mark_deleted"
+				ИЛИ OperationKind = "object.delete")
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаВидовРасчета(Plan) Тогда
+			// calculation-type-v1: именованный отказ прав/допуска
+			// сохраняется и не подменяется общим 500.
+			Возврат Истина;
+		КонецЕсли;
+		Если (OperationKind = "object.create"
+				ИЛИ OperationKind = "object.update"
+				ИЛИ OperationKind = "object.mark_deleted"
+				ИЛИ OperationKind = "object.delete")
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаУзловОбмена(Plan) Тогда
+			// exchange-node-v1: именованный отказ прав/допуска
+			// сохраняется и не подменяется общим 500.
+			Возврат Истина;
+		КонецЕсли;
+		Если (OperationKind = "object.create"
+				ИЛИ OperationKind = "object.update"
+				ИЛИ OperationKind = "object.mark_deleted"
+				ИЛИ OperationKind = "object.delete")
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаWorkflow(Plan) Тогда
+			// workflow-object-v1: именованный отказ прав/допуска
+			// сохраняется и не подменяется общим 500.
+			Возврат Истина;
+		КонецЕсли;
+		Если AIR_WriteCore.ЭтоОперацияНабораБухгалтерии(OperationKind)
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаБухгалтерии(Plan) Тогда
+			// accounting-register-set-v1: подтверждённый rollback с
+			// именованным отказом прав/допуска не подменяется общим 500.
 			Возврат Истина;
 		КонецЕсли;
 	КонецЕсли;

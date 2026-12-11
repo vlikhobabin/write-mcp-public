@@ -2,7 +2,7 @@
 
 Справочник по маршрутам, допуску, типам и жизненному циклу HTTP-операций.
 
-- Собранное расширение: [GitHub Release v0.3.0](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.3.0).
+- Собранное расширение: [GitHub Release v0.4.0](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.4.0).
 - Установка и права: [руководство 1С](1C-DEVELOPER-GUIDE.md).
 - Исходники маршрутов: [`src/HTTPServices/AIR_DataWrite.xml`](../extensions/http-write/src/HTTPServices/AIR_DataWrite.xml),
   [`Ext/Module.bsl`](../extensions/http-write/src/HTTPServices/AIR_DataWrite/Ext/Module.bsl).
@@ -83,7 +83,7 @@ GET; preview/apply/status отклоняют их как `400 invalid_request`. 
 {
   "success": true,
   "service": "ai-data-write",
-  "version": "0.3.0",
+  "version": "<версия активной сборки>",
   "specVersion": 1,
   "platformVersion": "8.3.27.2214",
   "endpoints": [
@@ -101,9 +101,8 @@ GET; preview/apply/status отклоняют их как `400 invalid_request`. 
 }
 ```
 
-`endpoints` остаётся ровно прежним набором из пяти методов: клиент `write-mcp`
-проверяет его состав. Прямой HTTP-клиент схемы метаданных смотрит
-`metadataEndpoints`; `write-mcp` пока не предоставляет для них MCP-инструменты.
+`endpoints` сохраняет прежний набор из пяти методов. Два GET схемы метаданных
+объявлены отдельно в `metadataEndpoints`.
 `metadataEndpoints` объявляются и неполноправному сеансу, но запрос к ним всё
 равно проходит admission. `writeEnabled` и `operations` — снимок текущего
 сеанса, не глобальный переключатель; `info` не проверяет права на конкретные
@@ -114,26 +113,25 @@ GET; preview/apply/status отклоняют их как `400 invalid_request`. 
 `Справочник.ЗначенияСвойствОбъектов` и `object.create` с семействами
 `Справочник.*`/`ПланВидовХарактеристик.*`; все `mode:"ordinary"`,
 `descriptorVersion:1`, `previewRequired:true`. Target у
-`catalog.element.update` в `operations` остаётся совместимым примером для Go,
-а не allowlist по имени: прямой HTTP адресует точный справочник из класса
-§5.5. Групповых видов (`catalog.group.*`) в `operations` и
-`admission.operations` нет: эти массивы остаются совместимым представлением
-для Go, sanitizer которого отвергает неизвестные виды. Групповые виды
+`catalog.element.update` в `operations` — совместимый пример, а не allowlist
+по имени: прямой HTTP адресует точный справочник из класса §5.5.
+Групповых видов (`catalog.group.*`) в `operations` и `admission.operations`
+нет.
+Групповые виды
 объявлены отдельно в `directHttp.catalogGroups` (§5.6); серверный допуск
 структурный и проверяется на каждом preview/apply. В `limits` —
 `previewTokenTtlSeconds:300`, `applyLeaseSeconds:600`,
 `operationRetentionSeconds:86400`, `maxResponseBytes:1048576`; значения
 соответствуют `AIR_WriteCore`.
 
-`directHttp` — отдельный верхнеуровневый descriptor прямого HTTP (новый
-раздел ответа; `write-mcp` его не читает и не требует). Он объявляет
-`valueEncoding:"typed-v1"`, матрицу `valueTypes` и правило цели
+`directHttp` — отдельный верхнеуровневый дескриптор прямого HTTP.
+Он объявляет `valueEncoding:"typed-v1"`, матрицу `valueTypes` и правило цели
 `constant.set`: точная корневая `Константа.<Имя>` из метаданных подключённой
 ИБ, `targetAllowlist:false`, формы `string`/`typed`, явная очистка
 `explicit-empty-reference`. Для групп он добавляет `catalogGroups` (§5.6):
 семейство видов, структурный класс цели и требования удаления; имена
 справочников не перечисляются. `info.operations` остаётся **совместимым
-представлением для Go**: его `targets` для `constant.set` —
+сокращённым представлением**: его `targets` для `constant.set` —
 `["Константа.ЗаголовокСистемы"]` — не ограничивает прямой HTTP и не является
 allowlist по имени. Версия 2 для шести операций над справочниками объявляется
 только в `directHttp.catalogV2` (§5.8). Новый opt-in создания элемента
@@ -142,20 +140,26 @@ allowlist по имени. Версия 2 для шести операций н�
 остаётся `1`, а `info.operations`/`admission.operations` не меняются.
 Записи независимого регистра сведений (непериодического или периодического)
 объявляются только в
-`directHttp.informationRegisterRecords` (§5.10): три HTTP-only вида, полный
+`directHttp.informationRegisterRecords` (§5.10): три вида, полный
 типизированный ключ, отдельные `fields` и структурная цель по метаданным.
-Эти виды также не входят в `info.operations`/`admission.operations` ради
-совместимости с Go.
+Эти виды также не входят в `info.operations`/`admission.operations`.
 Ограниченный набор записей того же класса объявляется отдельно в
 `directHttp.informationRegisterSets` (§5.11): `append`/`replace` по явному
 непустому основному отбору, полные ключи и полная карта области. Эти виды
 также не входят в `info.operations`/`admission.operations`.
-Документы без проведения объявляются только в `directHttp.documents`
+Движения одного регистратора в регистре накопления объявляются отдельно в
+`directHttp.accumulationRegisterSets` (§5.13): `append`/`replace` по точной
+ссылке регистратора, обязательный `expectedRecords` с фактическими
+`lineNumber`, явный `ВидДвижения` для остатков и полная карта области. Эти
+виды также не входят в `info.operations`/`admission.operations`.
+Документы (`document-v1`) объявляются только в `directHttp.documents`
 (§5.12): `create`/`update`/`mark_deleted`/`delete` по точному
-`Документ.<Имя>` и ссылке, `document-v1`, шапка и несколько ТЧ. Эти виды
-также не входят в `info.operations`/`admission.operations`, а `mark_deleted`
-проведённого документа отклоняется, потому что платформенный метод пометки
-отменяет проведение.
+`Документ.<Имя>` и ссылке, обычная запись, шапка и несколько ТЧ. Эти виды
+также не входят в `info.operations`/`admission.operations`. Обычное изменение
+проведённого документа допускается и сохраняет `Проведен`, не проводя и не
+отменяя проведение; `mark_deleted`/`delete` проведённого документа
+отклоняются, потому что платформенная пометка отменяет проведение, а
+удаление может убрать движения.
 Прямому клиенту следует читать `directHttp`,
 а не выводить допустимые цели из `operations`. `directHttp` объявляется и
 неполноправному сеансу; это описание сборки, не разрешение записи.
@@ -173,7 +177,8 @@ allowlist по имени. Версия 2 для шести операций н�
     {"kind": "boolean", "tag": "Булево"},
     {"kind": "date", "tag": "Дата", "canonical": "YYYY-MM-DD|HH:MM:SS|YYYY-MM-DDTHH:MM:SS"},
     {"kind": "reference", "tagPrefixes": ["СправочникСсылка.<Имя>", "ДокументСсылка.<Имя>", "ПланВидовХарактеристикСсылка.<Имя>"]},
-    {"kind": "enum", "tagPrefix": "ПеречислениеСсылка.<Имя>", "value": "metadata value name"}
+    {"kind": "enum", "tagPrefix": "ПеречислениеСсылка.<Имя>", "value": "metadata value name"},
+    {"kind": "movementKind", "tag": "ВидДвиженияНакопления", "values": ["Приход", "Расход"]}
   ],
   "constantSet": {
     "operationKind": "constant.set",
@@ -308,6 +313,39 @@ allowlist по имени. Версия 2 для шести операций н�
     "modeRule": "required-exact-ordinary",
     "rights": "read+update",
     "nativeRead": "bounded-query-is-authority;record-set-read-not-used"
+  },
+  "accumulationRegisterSets": {
+    "operationKinds": [
+      "accumulation_register.set.append",
+      "accumulation_register.set.replace"
+    ],
+    "descriptorVersion": 1,
+    "targetRule": "exact-accumulation-register-metadata-name",
+    "targetExcludes": ["AIR_*"],
+    "registerKinds": ["turnovers", "balances"],
+    "registrarRule": "exact-document-ref-from-registrar-types",
+    "filterRule": "exact-registrar-equality;no-other-business-filters",
+    "filterFields": ["Регистратор"],
+    "recordsRule": "append 1..max; replace 0..max; full fields; lineNumber read-only actual; no registrar in rows",
+    "expectedRecordsRule": "mandatory-full-area-snapshot-with-actual-lineNumber;[]-for-empty",
+    "valueEncoding": "typed-v1",
+    "movementKindRule": "balances:explicit-typed-ВидДвиженияНакопления-Приход|Расход;turnovers:absent",
+    "areaCas": "full-bounded-typed-map-with-lineNumber+registrarState",
+    "areaRead": "parameterized-top-max+1-whole-projection-no-allowed-select",
+    "maxRecords": 100,
+    "lock": "managed:exclusive-registrar-area;automatic:bounded-top-max+1-whole-projection-for-update",
+    "isolation": "managed-exclusive-area;file-auto-table-locks-serializable;client-server-auto-db-dependent-no-phantom-proof",
+    "filterApply": "native-instantiate-set-verify-before-first-area-read;repeat-at-apply",
+    "planFormat": "accumulation-register-set-v1",
+    "planFields": "format,mode,valueEncoding,target,registerKind,registrar,schema,filter,filterFields,precondition,requested,changes,postconditions",
+    "resultFields": "target,registerKind,registrar,count,records",
+    "postRead": "area+registrar-state-before-commit",
+    "writeCall": "one-set-write-false/true;no-document-write",
+    "previewRequired": true,
+    "mode": "ordinary",
+    "modeRule": "required-exact-ordinary",
+    "rights": "read+update-register;read-registrar",
+    "nativeRead": "bounded-query-is-authority;record-set-read-not-used"
   }
 }
 ```
@@ -317,7 +355,7 @@ allowlist по имени. Версия 2 для шести операций н�
 ### 5.1. Список и описание
 
 `GET /v1/metadata/objects/?class=<Класс>`: `class` обязателен и
-регистронезависим — `Константа`, `Справочник`, `Документ`, `РегистрСведений`. Ответ `200`:
+регистронезависим. Допустимы ровно 12 классов из таблицы ниже. Ответ `200`:
 `{success:true, items:[{name, metadataName, synonym}, ...]}`; `items`
 отсортирован по `metadataName`, для пустой коллекции — `[]`. Перечисляются все
 объекты класса, включая те, для которых запись не поддерживается. Пагинации
@@ -327,41 +365,112 @@ allowlist по имени. Версия 2 для шести операций н�
 **корневого** объекта ровно в форме `Класс.Имя`, без UUID, навигационной
 ссылки, пути к реквизиту и представления элемента. Класс и имя сверяются без
 учёта регистра; ответ содержит канонические имена из метаданных. Длина 3..256;
-ровно две части через точку; имя начинается с буквы, далее буквы, цифры и `_`;
+ровно две части через точку; имя начинается с буквы, далее буквы, цифры `0–9` и `_`;
 пробелы, дефисы, `/`, второй точки и имя с цифры/`_` — `400 invalid_parameter`.
 Неизвестный класс — `400 invalid_parameter`; синтаксически корректное
 неизвестное имя того же класса — `404 target_not_found`. `invalid_parameter`
 означает невалидный класс, параметр или синтаксис имени, а не отсутствие
 корректной цели.
 
-Ответ для константы: `{success:true, object:{name, metadataName, synonym,
-class:"Константа", valueType}}`; значение не читается. Для справочника или
-документа: `object` содержит `name`, `metadataName`, `synonym`, `class`,
-`standardAttributes`, `attributes`, `tabularSections`. Каждая табличная часть
-— `{name, synonym, standardAttributes, attributes}`; обе коллекции полей есть
-всегда, даже если пусты. Для регистра сведений: `object` содержит `name`,
-`metadataName`, `synonym`, `class:"РегистрСведений"`, `periodicity`
-(`nonperiodic`, `withinSecond`, `withinDay`, `withinMonth`, `withinQuarter`,
-`withinYear`, `recorderPosition`), `writeMode` (`independent` или
-`recorderSubordinate`), `periodField`, `keyFields`, `standardAttributes`,
-`dimensions`, `resources` и `attributes`; коллекции полей всегда есть, даже
-если пусты. `periodField` — поле стандартного реквизита `Период` с типом
-ключа `dateTime` (значение — начало единицы периодичности); для
-непериодического регистра — `null`. `keyFields` — имена полей полного ключа: все измерения,
-затем `Период` для периодического; для подчинённого регистратору регистра —
-`null`, потому что его ключ включает регистратора и не входит в срез записи.
-`filterFields` — имена полей основного отбора, по которым платформа
-штатно допускает равенство: измерения с `ОсновнойОтбор = Истина` и
-`Период`, если у регистра включён `ОсновнойОтборПоПериоду`; коллекция
-всегда есть и может быть пуста. Из неё наборная запись §5.11 принимает
-непустой `filter`.
-Это описание схемы, а не разрешение
-записи: записываемыми в §5.10/§5.11 считаются независимый непериодический
-или периодический (секунда/день/месяц/квартал/год) регистр и только
-`resources`/`attributes`.
-Поле — `{name, synonym, type:{types:[...]}}`.
-Значения, менеджеры, запросы и строки/записи не читаются; схема не
-является разрешением записи.
+#### Поля по классам метаданных
+
+Успешное описание — `{success:true, object:{name, metadataName, synonym,
+class, ...}}`. Остальные **верхнеуровневые поля `object`** зависят от класса:
+
+| `class` | Поля сверх `name`, `metadataName`, `synonym`, `class` |
+|---|---|
+| `Константа` | `valueType` (`{types:[...]}`, не значение константы) |
+| `Справочник` | Объектные коллекции |
+| `Документ` | Объектные коллекции; `document` |
+| `РегистрСведений` | Регистровые коллекции; `periodicity`, `writeMode`, `periodField`, `keyFields`, `filterFields` |
+| `РегистрНакопления` | Регистровые коллекции; `registerKind`, `registrarTypes`, `registrarWriteRule`, `filterFields`, `readOnly`, `lineNumber`, `registrarStateFields`, `writableStandardAttributes` |
+| `РегистрБухгалтерии` | Регистровые коллекции; `correspondence`, `chartOfAccounts`, `subkontoPlan`, `maxSubkonto`, `periodAdjustmentLength`, `accountingFlags`, `subkontoAccountingFlags`, `registerFields`, `lineNumber`, `periodAdjustment`, `registrarTypes`, `registrarWriteRule`, `filterFields`, `registrarStateFields`, `readOnly`, `writableStandardAttributes`, `accountRule`, `subkontoRule`, `fieldRule` |
+| `ПланВидовХарактеристик` | Объектные коллекции; `referenceType`, `valueType`, `typeDescription` |
+| `ПланСчетов` | Объектные коллекции; `codeMask`, `codeLength`, `descriptionLength`, `checkUnique`, `maxExtDimensionCount`, `hierarchical`, `kindField`, `accountingFlags`, `extDimensionAccountingFlags`, `extDimensionTypes` |
+| `ПланВидовРасчета` | Объектные коллекции; `referenceType`, `codeType`, `codeLength`, `codeAllowedLength`, `descriptionLength`, `updateFields`, `updateValueKinds`, `codeRule`, `updateRule`, `predefined` |
+| `ПланОбмена` | Объектные коллекции; `referenceType`, `codeType`, `codeLength`, `codeAllowedLength`, `descriptionLength`, `updateFields`, `updateValueKinds`, `codeRule`, `updateRule`, `predefined`, `counters` |
+| `БизнесПроцесс` | Объектные коллекции; `referenceType`, `family`, `addressingAttributes`, `workflow` |
+| `Задача` | Объектные коллекции; `referenceType`, `family`, `addressingAttributes`, `workflow` |
+
+Объектные коллекции — `standardAttributes`, `attributes`, `tabularSections`;
+регистровые — `standardAttributes`, `dimensions`, `resources`, `attributes`.
+Элемент коллекции полей — `{name, synonym, type:{types:[...]}}` (§5.2).
+Элемент `tabularSections` — `{name, synonym, standardAttributes, attributes}`;
+обе коллекции полей есть и у пустой табличной части. Коллекции описывают
+метаданные, а не строки. У стандартных реквизитов субконто в бухгалтерском
+регистре `type.types` может быть пустым, если платформа не отдаёт тип.
+
+- **Документ.** `document.writableStandardAttributes` содержит `Дата`,
+  `Номер`; `document.nonWritableStandardAttributes` — `Ссылка`,
+  `ВерсияДанных`, `ПометкаУдаления`, `Проведен`. Это правила формата
+  стандартных полей, не проверка конкретной цели (§5.12).
+- **Регистр сведений.** `periodicity`: `nonperiodic`, `withinSecond`,
+  `withinDay`, `withinMonth`, `withinQuarter`, `withinYear`,
+  `recorderPosition` или `unknown`; `writeMode`: `independent`,
+  `recorderSubordinate` или `unknown`. `periodField` — описание поля `Период`
+  с `dateFractions:"dateTime"` (ключ задаётся началом единицы периодичности),
+  для непериодического регистра — `null`. `keyFields` — имена измерений и
+  затем `Период` для периодического независимого регистра; для иного режима
+  записи — `null`. `filterFields` — массив имён измерений основного отбора и
+  `Период` для периодического регистра с `ОсновнойОтборПоПериоду`; может быть
+  пустым. Это не допуск для §5.10–5.11.
+- **Регистры накопления и бухгалтерии.** `filterFields` — `["Регистратор"]`,
+  `registrarWriteRule` — `documents-only`, `registrarStateFields` —
+  `["version","posted","markedForDeletion"]`, `lineNumber` —
+  `read-only-positive-integer`. Для накопления `registerKind`
+  — `turnovers` или `balances`, `registrarTypes` — варианты `ОписаниеТипов`
+  регистратора (§5.2); `readOnly` содержит `Регистратор`, `НомерСтроки`, а
+  `writableStandardAttributes` — `Период`, `Активность` и только для остатков
+  `ВидДвижения`. У бухгалтерского регистра `registrarTypes` вместо полных
+  типов содержит `kind`, при наличии — `referenceType` и `metadataName`,
+  для документов — также `tag` вида `ДокументСсылка.<Имя>`. `readOnly`
+  дополнительно содержит `УточнениеПериода`, если оно описано;
+  `writableStandardAttributes` — `Период`, `Активность`, `СчетДт`, `СчетКт`.
+  `correspondence` — `true`; `chartOfAccounts` и `subkontoPlan` — полные имена
+  присоединённых планов; `accountingFlags` и `subkontoAccountingFlags` —
+  массивы имён признаков учёта. `periodAdjustment` — `read-only-zero` при
+  ненулевом `periodAdjustmentLength`, иначе `null`. Элемент `registerFields`
+  имеет поля `{name, role, balance, side, accountingFlag, subkontoAccountingFlag,
+  types}`; это специализированное описание проводок (§5.14), а не массив
+  общих дескрипторов поля. Регистр без корреспонденции или без поддерживаемой
+  схемы субконто может дать `403 operation_not_allowed` на описании, даже если
+  объект найден в списке.
+- **План видов характеристик.** `referenceType` —
+  `ПланВидовХарактеристикСсылка.<Имя>`; `valueType` — допустимый
+  метаданными тип значения (`{types:[...]}`). `typeDescription` содержит
+  `field:"ТипЗначения"`, `required:true`, `encoding:"array-of-type-tags"`,
+  `valueTypes` (канонические теги), `unsupportedValueTypes` (представления
+  неподдержанных вариантов) и `rule`. Это описание типа, а не ссылка на
+  экземпляр значения; ограничения применения см. в §5.15.
+- **План счетов.** `hierarchical:true`; `kindField` — `null` или `{name:"Вид",
+  type:"ВидСчета", values:["Активный","Пассивный","АктивноПассивный"]}`.
+  `accountingFlags` и `extDimensionAccountingFlags` — массивы имён признаков
+  учёта; `extDimensionTypes` — полное имя плана видов субконто либо `null`.
+- **План видов расчёта и план обмена.** `referenceType` — соответственно
+  `ПланВидовРасчетаСсылка.<Имя>` или `ПланОбменаСсылка.<Имя>`.
+  `codeAllowedLength` — `fixed`/`variable`. У плана видов расчёта `codeType`
+  — `string`, `number` или `unknown`, `updateFields` — `Наименование` и
+  собственные подходящие скалярные реквизиты, `updateValueKinds` —
+  `["string","number","boolean"]`, `predefined` — `rejected`. У плана обмена
+  `codeType:"string"`, `updateFields:["Наименование"]`,
+  `updateValueKinds:["string"]`, `predefined:"not-supported"`,
+  `counters:"read-and-compared; not-assigned"`. Это правило записи; GET не
+  читает счётчики или текущий узел.
+- **Бизнес-процесс и задача.** `family` — `business-process` или `task`,
+  `referenceType` — `БизнесПроцессСсылка.<Имя>` или `ЗадачаСсылка.<Имя>`.
+  `addressingAttributes` — описания полей адресации (при отсутствии — `[]`).
+  Блок `workflow` содержит `family`, `referenceType`, `nameField`, `nameKind`,
+  `dateField`, `numberField`, `standardFlags`, `standardLinks`,
+  `preservedFields`, `createFields`, `updateFields`, `addressingFields`,
+  `attributeKinds`, `referenceTags`, `unsupportedFields`, `fieldRule`,
+  `compositeRule`, `numberRule`, `dateRule`, `markRule`, `deleteRule`, `hooks`
+  (§5.19). Бизнес-значения полей адресации или группы исполнителей GET не читает.
+
+Оба маршрута требуют серверного допуска (§2.2). Они читают только схему:
+не получают объекты или наборы записей и не выполняют запросы к бизнес-данным.
+Наличие цели или поля в описании (включая подсказки `*Fields`) не выдаёт права
+и не подтверждает применимость записи. Проверяйте семейство, режим, конкретную
+цель и права по §5.4–5.20 и результату preview/apply.
 
 ### 5.2. Типы
 
@@ -374,6 +483,7 @@ class:"Константа", valueType}}`; значение не читается
 | `binary` | `qualifiers.length`, `qualifiers.allowedLength` | Двоичные данные |
 | `reference` | `referenceType`, `metadataName` (если найден), `xmlTypeName`, `xmlNamespace` | Ссылка на объект метаданных |
 | `definedType` | `xmlTypeName`, `xmlNamespace` | `Characteristic.*`/`DefinedType.*`; не ссылка ПВХ |
+| `movementKind` | `tag:"ВидДвиженияНакопления"`, `values:["Приход","Расход"]` | Специальное описание стандартного поля `ВидДвижения` регистра остатков |
 | `other` | `xmlTypeName`+`xmlNamespace` либо только `presentation` | Нераспознанный вариант |
 
 `type` — `{types:[...]}` со всеми вариантами `ОписаниеТипов`; квалификаторы
@@ -432,7 +542,11 @@ aidw --get --data-urlencode 'metadataName=Документ.AIDW_Отсутств
           {"name": "Количество", "synonym": "Количество", "type": {"types": [{"kind": "number", "qualifiers": {"digits": 15, "fractionDigits": 3, "allowedSign": "any"}}]}}
         ]
       }
-    ]
+    ],
+    "document": {
+      "writableStandardAttributes": ["Дата", "Номер"],
+      "nonWritableStandardAttributes": ["Ссылка", "ВерсияДанных", "ПометкаУдаления", "Проведен"]
+    }
   }
 }
 ```
@@ -462,6 +576,13 @@ UUID, навигационной ссылки, пути к реквизиту и
 preview и apply проверяют права чтения/изменения цели, права на служебные
 записи и права на ссылки.
 
+Новая мутация `constant.set` допускается только в управляемом режиме
+блокировки данных. В автоматическом/смешанном режиме preview и apply
+получают fail-closed `403 operation_not_allowed` до записи preview и до
+привязки ключа; уже сохранённый `previewed` в этом режиме не принимается
+(§5.20). Status/GET и точный повтор терминального исхода от режима не
+зависят.
+
 Матрица типа константы. Поддерживаемые варианты матрицы допускаются, а
 неподдержанные варианты составного `valueType` отбрасываются: цель
 допускается при хотя бы одном поддерживаемом варианте, `type` может явно
@@ -481,8 +602,8 @@ terminal `409 conflict` (см. ниже). Простая строковая
 | `ПеречислениеСсылка.<Имя>` | имя значения перечисления из метаданных | не синоним и не представление; имя сверяется с `ЗначенияПеречисления` |
 | `{"type":"<ссылочный тег>","clear":true}` | — | явная очистка ссылочного/перечислимого значения; отдельная форма, не пустая ссылка «по умолчанию» |
 
-UUID ссылки клиент получает в той же ИБ: через `live-mcp`, читающий HTTP этой
-ИБ или `result.reference` явно созданного объекта. UUID из другой ИБ,
+UUID ссылки клиент получает в той же ИБ: через независимое чтение или
+`result.reference` явно созданного объекта. UUID из другой ИБ,
 навигационная ссылка и представление не принимаются; автосоздания и поиска по
 представлению нет.
 
@@ -602,6 +723,10 @@ update не являются и получают `403 operation_not_allowed`. Д
 меняет только элемент; `Владелец`, `ЭтоГруппа` и `ПометкаУдаления` не
 изменяются.
 
+Новая мутация допускается только в управляемом режиме блокировки данных;
+в автоматическом/смешанном режиме preview и apply отклоняются
+`403 operation_not_allowed` до записи preview и до привязки ключа (§5.20).
+
 Фактический владелец элемента не меняется, но проверяется на preview и
 повторно в финальном apply по тому же правилу, что
 `object.create` и групповые `update`/`mark_deleted`: владелец существует,
@@ -682,6 +807,10 @@ Apply — по стандартному телу §7 (`operationId`, `previewTok
 — `409 conflict`. Допуск, право `Удаление` на цель, preview/apply, транзакция и
 идемпотентность сохраняются.
 
+Новая мутация допускается только в управляемом режиме блокировки данных;
+в автоматическом/смешанном режиме preview и apply отклоняются
+`403 operation_not_allowed` до записи preview и до привязки ключа (§5.20).
+
 Дополнительных предметных запретов у удаления нет: пометка удаления не
 требуется (`state.ПометкаУдаления` может быть `true` или `false`),
 предопределённость, наличие детей, входящие ссылки и допустимость владельца не
@@ -729,7 +858,7 @@ CAS или план прежней версии без нового preview. О�
 `directHttp.catalogGroups` описывает класс, а не цель. Допуск повторяется в
 финальной транзакции apply. Групповые виды не входят в
 `info.operations`/`admission.operations`; их объявляет только
-`directHttp.catalogGroups` (совместимость `info` с Go).
+`directHttp.catalogGroups`.
 
 Общее для трёх видов:
 
@@ -745,6 +874,9 @@ CAS или план прежней версии без нового preview. О�
 - `catalog.group.delete` не имеет дополнительных предметных запретов: пометка,
   предопределённость, дети, входящие ссылки и допустимость владельца не
   проверяются (§5.6, `catalog.group.delete`).
+- новая мутация допускается только в управляемом режиме блокировки данных;
+  в автоматическом/смешанном режиме preview и apply отклоняются
+  `403 operation_not_allowed` до записи preview и до привязки ключа (§5.20).
 - все три вида требуют preview и идемпотентный apply по §7. Отказ до apply
   (validation/admission/conflict на preview) не меняет данные; terminal
   `failed` означает подтверждённый rollback, а `unknown` не выдаётся за
@@ -861,9 +993,8 @@ rollback, не успех. Отличимые тексты отказов «ро
 
 ### 5.7. Строки табличных частей: `catalog.row.add`/`update`/`delete` (прямой HTTP)
 
-Три HTTP-only вида адресуют одну строку табличной части существующего элемента
-справочника. В `info.operations`/`admission.operations` их нет (совместимость с
-Go); объявление — `directHttp.catalogRows` (§4), серверный допуск структурный и
+Три вида адресуют одну строку табличной части существующего элемента
+справочника. В `info.operations`/`admission.operations` их нет; объявление — `directHttp.catalogRows` (§4), серверный допуск структурный и
 проверяется на каждом preview/apply. Это не пакетная замена ТЧ, не движения
 документов и не API чтения.
 
@@ -889,6 +1020,9 @@ Go); объявление — `directHttp.catalogRows` (§4), серверный
   `null`, `set` в `fields`, неизвестные поля и неподдерживаемые варианты типа —
   `400`; отсутствие права чтения ссылки — `403`. Автосоздания, поиска по
   представлению и подстановки пустой ссылки нет.
+- новая мутация допускается только в управляемом режиме блокировки данных;
+  в автоматическом/смешанном режиме preview и apply отклоняются
+  `403 operation_not_allowed` до записи preview и до привязки ключа (§5.20).
 - Допуск строк структурный: точный справочник с хотя бы одной применимой к
   элементу ТЧ; конкретная ТЧ и колонки проверяются по схеме. Каждая колонка
   применимых ТЧ должна иметь хотя бы один поддерживаемый typed-v1 вариант, а
@@ -1001,7 +1135,7 @@ invalid_parameter` — ТЧ, колонка, значение или форма 
 rollback — terminal `failed`/`500 apply_failed`. Точные тексты не гарантируются,
 конверт кода — да. Операции и статусы — §7.
 
-### 5.8. Каталожные операции `descriptorVersion: 2` (только прямой HTTP)
+### 5.8. Каталожные операции `descriptorVersion: 2` (прямой HTTP)
 
 Для `catalog.element.update` / `mark_deleted` / `delete` и
 `catalog.group.update` / `mark_deleted` / `delete` передайте числовое
@@ -1039,7 +1173,10 @@ rollback — terminal `failed`/`500 apply_failed`. Точные тексты н�
   `AIR_*` и не другая неподдерживаемая цель. Тип ссылки обязан соответствовать
   `target`, UUID — существующему объекту нужного вида. Группа возможна только
   при иерархии групп и элементов. Для preview и новой мутации apply проверяются
-  штатные права; `ordinary` — единственный режим.
+  штатные права; `ordinary` — единственный режим. Новая мутация допускается
+  только в управляемом режиме блокировки данных; в автоматическом/смешанном
+  режиме preview и apply отклоняются `403 operation_not_allowed` до записи
+  preview и до привязки ключа (§5.20).
 - `update` принимает `Наименование` как строку, `Родитель` как пару
   `{type,value}` (только для иерархии) и применимые к виду собственные
   реквизиты в форме `typed-v1` `{type,value}`: строка, число (каноническая
@@ -1050,7 +1187,20 @@ rollback — terminal `failed`/`500 apply_failed`. Точные тексты н�
   Фактический владелец, если применим, должен оставаться допустимым. Новый
   родитель должен существовать, иметь точный тип и допустимый вид по иерархии,
   того же владельца (если применим), не быть помеченным, самою целью или её
-  потомком. Пропущенные поля не изменяются.
+  потомком.
+- Владелец v2 представляется только точной ссылкой семейства `Справочник`,
+  `Документ` или `ПВХ` (либо отсутствием). Иной стандартный владелец
+  (например, счёт, вид расчёта или узел обмена) не расширяет общий codec:
+  preview отклоняется fail-closed `403 operation_not_allowed`; предметных
+  проверок `delete` это не добавляет.
+- Пропущенные поля **не присваиваются сервисом**. Проверяемая проекция
+  `postconditions` — `Наименование`, `ЭтоГруппа`, `ПометкаУдаления`,
+  применимые `Владелец`/`Родитель` и переданные либо поддержанные собственные
+  реквизиты (`string`/`number`/`boolean`/точная ссылка). Стандартный `Код` и
+  табличные части в неё не входят; реквизиты неподдержанных типов (дата,
+  перечисление, неподдержанный составной) не проверяются. Если штатный hook
+  изменит поле вне проекции, applied этого не обнаружит: полная неизменность
+  объекта не обещается.
 - `mark_deleted` — самостоятельная штатная пометка. Это не условие delete.
   Действуют отдельные ограничения пометки, включая ограничения для
   предопределённой или непустой группы; сервис не помечает подчинённые объекты.
@@ -1073,8 +1223,9 @@ rollback — terminal `failed`/`500 apply_failed`. Точные тексты н�
 обязательным полем или маркером класса. В `changes` собственные реквизиты
 нормализованы в форме `{type,value}` без `set`. Для пометки и удаления блок
 `Реквизиты` в `state` не нужен. Для update `postconditions` подтверждает
-неизменность ссылки, а также владельца и пропущенного родителя там, где они
-применимы. Финальный apply под транзакцией перечитывает цель и сравнивает
+неизменность ссылки, владельца/пропущенного родителя (если применимы) и полей
+проверяемой проекции; поля вне проекции не проверяются. Финальный apply под
+транзакцией перечитывает цель и сравнивает
 сохранённый снимок (CAS); для update повторно проверяет схему и зависимости. Успех update
 и пометки возвращает `{target, reference, state}` с фактическим состоянием;
 успех delete — `{target, reference, exists:false}`. `GET` и точный повтор
@@ -1082,10 +1233,9 @@ rollback — terminal `failed`/`500 apply_failed`. Точные тексты н�
 
 `schemaVersion: 1`, URL и тела apply/status не меняются. Версия сохраняется
 вместе с планом: apply, повтор и status не выбирают её заново. Несовместимый
-незавершённый план не переводится на другую версию автоматически. Используйте
-`operationId` v2 **только через прямой HTTP**, в том числе для status и повтора:
-Go/MCP не поддерживает чтение этих ID. При неопределённом исходе сначала
-запросите status и независимо прочитайте цель, не повторяйте мутацию автоматически.
+незавершённый план не переводится на другую версию автоматически.
+При неопределённом исходе сначала запросите status и независимо прочитайте
+цель, не повторяйте мутацию автоматически.
 
 ### 5.9. Создание элемента справочника по метаданным (`object.create`, `mode`)
 
@@ -1093,9 +1243,20 @@ Go/MCP не поддерживает чтение этих ID. При неопр
 `parameters.mode: "ordinary"|"load"` — opt-in только для
 `objectKind:"element"` точного корневого `Справочник.<Имя>`; в этом opt-in
 группа, ПВХ, несуществующая цель и `AIR_*` получают отказ. Отсутствие `mode` оставляет
-прежние проверки, план/результат, apply и Go/MCP; `descriptorVersion`
-`object.create` остаётся `1`, объявление — только
+прежние проверки, план, результат и формат apply;
+`descriptorVersion` `object.create` остаётся `1`, объявление — только
 `info.directHttp.objectCreate`.
+
+Новая мутация `object.create` (включая metadata-режим) допускается только в
+управляемом режиме блокировки данных; в автоматическом/смешанном режиме
+preview и apply отклоняются `403 operation_not_allowed` до записи preview и
+до привязки ключа (§5.20). Служебный доступ проверяется до резервации, в том
+числе для терминального точного повтора; allowlist, живая цель и права —
+только для новой мутации. Точный повтор терминального исхода и GET читают
+сохранённые target/reference/objectKind/hash без живой схемы. Отсутствие
+`format` в сохранённом плане — legacy-форма; точный
+`object-create-metadata-v1` допускает только элемент справочника; неизвестный
+`format` не откатывается к legacy.
 
 ```json
 {
@@ -1217,21 +1378,21 @@ native-прогона этого среза нет. Прочие request-level `
 отдельное решение администратора после подтверждённого отказа и отката, не
 после неясного исхода, отказа прав или инфраструктурной ошибки. Сервис не
 вставляет подсказку в ответ; порядок — status и независимое чтение, без
-автоматического повтора. Go/MCP этот opt-in не отправляет.
+автоматического повтора.
 
 Имя метаданных платформы допускает до 80 символов, поэтому для opt-in
 `ResultReference` расширен до 256; новый предел применяется только к
 opt-in-цели и чтению её результата. Прежние значения, admission других видов
-и каталожных операций v2 не меняются. Изменение включено в текущую поставку; при обновлении
+и каталожных операций v2 не меняются. Изменение входит в описываемый контракт; при обновлении
 ранней версии проверьте необходимость реструктуризации и выполните
 проверку и применение CFE в согласованной ИБ.
 
 ### 5.10. Записи регистров сведений: `information_register.record.create`/`update`/`delete` (прямой HTTP)
 
-Три HTTP-only вида адресуют одну запись **независимого** регистра сведений
+Три вида адресуют одну запись **независимого** регистра сведений
 по полному типизированному ключу. Поддержаны непериодический регистр и
 периодический с `Секунда`, `День`, `Месяц`, `Квартал` или `Год`. В
-`info.operations`/`admission.operations` их нет (совместимость с Go);
+`info.operations`/`admission.operations` их нет;
 объявление — `directHttp.informationRegisterRecords` (§4), серверный допуск
 структурный и проверяется на каждом preview/apply. Это не API чтения, не
 движения подчинённого регистратора; ограниченная наборная запись по явному
@@ -1446,16 +1607,16 @@ preview. В финале, после `in_progress`, несовместимост
 `failed/500 apply_failed`. Точные тексты не гарантируются, конверт кода — да.
 
 **Граница нативной проверки.** Для независимого регистра `КурсыВалют`
-с периодичностью «День» на тестовой ИБ `8.3.27.2214` проверены preview без
+с периодичностью «День» на File-ИБ `8.3.27.2214` проверены preview без
 записи, создание и изменение по полному ключу, конфликт устаревшего плана,
 точный повтор, status/аудит и независимое чтение. `record.delete`, другие
 периодичности, СУБД и многосеансовая конкурентность не проверялись.
 
 ### 5.11. Набор записей регистра сведений: `information_register.set.append`/`replace` (прямой HTTP)
 
-Два HTTP-only вида изменяют **весь ограниченный набор** записей независимого
+Два вида изменяют **весь ограниченный набор** записей независимого
 регистра сведений по явному отбору. В `info.operations`/`admission.operations`
-их нет (совместимость с Go); объявление — `directHttp.informationRegisterSets`
+их нет; объявление — `directHttp.informationRegisterSets`
 (§4), серверный допуск структурный и проверяется на каждом preview/apply.
 
 Общее:
@@ -1614,7 +1775,7 @@ Apply:
 не обещаются. Сервис не вводит отдельный managed-only guard и не отключает
 обработчики.
 
-**Граница нативной проверки.** Для `КурсыВалют` на тестовой ИБ `8.3.27.2214`
+**Граница нативной проверки.** Для `КурсыВалют` на File-ИБ `8.3.27.2214`
 независимым чтением подтверждены добавление к непустой области, замещение
 и пустое замещение только собственных строк. Пустой отбор отклонён, план
 с устаревшим составом дал `409 conflict` без замещения. Проверка не доказывает
@@ -1647,12 +1808,12 @@ Apply:
 }
 ```
 
-### 5.12. Документы без проведения: `document.create`/`update`/`mark_deleted`/`delete` (прямой HTTP)
+### 5.12. Документы: `document.create`/`update`/`mark_deleted`/`delete` (прямой HTTP)
 
-Четыре HTTP-only вида — `document.create`, `document.update`,
+Четыре вида — `document.create`, `document.update`,
 `document.mark_deleted`, `document.delete` — меняют документ обычной
 записью: шапку и несколько табличных частей одной операцией. В
-`info.operations`/`admission.operations` их нет (совместимость с Go);
+`info.operations`/`admission.operations` их нет;
 объявление — `directHttp.documents` (§4), серверный допуск структурный и
 проверяется на каждом preview/apply. Отдельных write-маршрутов нет:
 используются те же `preview`/`apply`/`status`.
@@ -1716,9 +1877,12 @@ Apply:
 - `update` — изменение существующего документа по точной ссылке. `fields`,
   `tabularSections` или оба; update без единого изменения отклоняется
   (`400 invalid_request`). Одна штатная
-  `Записать(РежимЗаписиДокумента.Запись)`. Режим `Запись` не проводит и не
-  отменяет проведение; фактические `Проведен`/`ПометкаУдаления` обязаны
-  совпасть с ожидаемыми, иначе операция отклоняется.
+  `Записать(РежимЗаписиДокумента.Запись)`. Обычное изменение допускается и
+  для **уже проведённого** документа: `Запись` не проводит и не отменяет
+  проведение, фактический `Проведен` сохраняется и обязан совпасть с
+  ожидаемым, иначе операция отклоняется. Это не проведение/отмена проведения
+  и не гарантия учётной согласованности движений с изменёнными реквизитами;
+  hooks активны, последствия для учёта — ответственность администратора.
 - `mark_deleted` — `Объект.УстановитьПометкуУдаления(Истина)`: у
   `ДокументОбъекта` метод принимает **один** параметр (не каталожную форму
   с `ВключаяПодчиненные`). По документации платформы пометка проведённого
@@ -1849,16 +2013,1189 @@ Apply:
 отдельный guard. `mark_deleted` и `delete` проведённого документа
 отклоняются: первый — из-за документированной неявной отмены проведения,
 второй — потому что физическое удаление может убрать движения. На одной dev
-тестовой ИБ `8.3.27.2214` прямым HTTP подтверждены create и точный replay,
+File-ИБ `8.3.27.2214` прямым HTTP подтверждены create и точный replay,
 update количества и шапки, append, update только шапки, replace и stale
 conflict; итоговая запись оставлена непроведённой и непомеченной, а
 независимое чтение совпало по ссылке, дате/номеру, флагам и составу строк.
-Нативно не проверены `mark_deleted`/`delete`, empty replace (`rows:[]`),
-несколько ТЧ одной операцией, другие документы, другие БД и конкурентность.
-Native-кандидат в документации —
-`Документ.СчетНаОплатуПоставщика`, ТЧ `Товары`; в Core его имени нет.
+В отдельном прогоне подтверждены изменение шапки/строки, `mark_deleted` и `delete`
+непроведённой депозитной заявки с независимым чтением. Empty replace
+(`rows:[]`), несколько ТЧ одной операцией, другие документы, другие БД и
+конкурентность не проверялись.
+Пример — `Документ.СчетНаОплатуПоставщика`, ТЧ `Товары`; это не ограничение допуска.
+
+### 5.13. Движения регистра накопления: `accumulation_register.set.append`/`replace` (прямой HTTP)
+
+Два вида меняют **все движения одного точного регистратора** в
+одном регистре накопления обычной записью набора. Это не проведение
+документа, не запись документа и не групповое изменение других регистров.
+В `info.operations`/`admission.operations` их нет;
+объявление — `directHttp.accumulationRegisterSets` (§4), серверный допуск
+структурный и повторяется на каждом preview/apply.
+
+Общее:
+
+- `target` — точное `РегистрНакопления.<Имя>` из метаданных подключённой ИБ,
+  не `AIR_*`. Поддержаны оборотные (`turnovers`) и балансовые (`balances`)
+  регистры; другой вид — `403 operation_not_allowed`. Область — точная
+  ссылка регистратора из фактического типа стандартного реквизита
+  `Регистратор`; составной тип, содержащий не документ, не адресуется.
+  `Регистратор` входит только в адрес и в снимок состояния, не в `fields`.
+- `parameters.mode` обязателен и принимается только точным литералом
+  `"ordinary"`. Режим загрузки и автосоздание документа не включаются.
+- `registrar` — объект ровно `{type,value}`: `type` — точный
+  `ДокументСсылка.<Имя>` из набора типов регистратора, `value` — канонический
+  UUID существующей ненулевой ссылки. На preview и в финале проверяются
+  права `Чтение` на тип регистратора и доступность объекта; потеря
+  прав/доступа не трактуется как пустота. Документ не записывается и не
+  проводится, право его изменения/проведения не требуется.
+- `expectedRecords` **обязателен** для обеих операций. Это полный снимок
+  текущей области точного регистратора, а не частичный предикат и не
+  «только изменяемые строки». Для пустой области — строго `[]`. Каждый
+  элемент: `{lineNumber,fields}`, где `lineNumber` — фактический
+  положительный целый `НомерСтроки`, прочитанный клиентом. Пропуск,
+  `lineNumber` в `records`, повтор номера, лишнее/алиасное поле — `400
+  invalid_parameter`. Сверка с живой областью точная (номера строк и все
+  поля); расхождение — `409 conflict` до записи. Это одновременно защита
+  от уже чужой/изменившейся строки и stale CAS.
+- `fields` — полный typed-v1 payload: `Период` (дата-время, без округления
+  периода), `Активность` (булево), все измерения, ресурсы и прикладные
+  реквизиты по фактической схеме. Пропуск поля не означает очистку:
+  `fields` должен явно содержать весь набор. `НомерСтроки` и `Регистратор`
+  в `fields` не принимаются. Для оборотного регистра `ВидДвижения`
+  отсутствует; его передача — `400`. Для балансового регистра
+  `ВидДвижения` обязателен и кодируется локальным typed-v1:
+  `{"type":"ВидДвиженияНакопления","value":"Приход"}` или `"Расход"`;
+  это системное перечисление платформы, а не перечисление метаданных.
+- `records` — массив ровно `{fields}` без `lineNumber`. Для `append` — от
+  1 до 100, для `replace` — от 0 до 100; пустой `replace` очищает только
+  строки области этого регистратора. Больше 100 — `413 request_too_large`.
+  Итоговая область после операции тоже не более 100: `append`,
+  увеличивающий область сверх предела, отклоняется на preview (`413`), а не
+  усекается.
+- Права: `Чтение` и `Изменение` регистра на preview, под резервацией новой
+  мутации и повторно в финале; `Чтение` типа регистратора и доступность
+  объекта. Отдельных прав `Добавление`/`Удаление` у регистра накопления
+  нет.
+
+Смысл видов:
+
+- `append` — добавить переданные строки к существующим. Старые строки и их
+  фактические `НомерСтроки` не меняются; новые номера назначает платформа.
+  Совпадение входной позиции с номером не обещается; после записи
+  сравнивается мультимножество payload новых строк с учётом кратности и
+  всех полей. Одинаковые значения измерений/ресурсов допустимы.
+- `replace` — заменить всю область точного регистратора переданным полным
+  набором. `НомерСтроки` не является стабильной identity: после записи
+  сравнивается мультимножество всех полей, включая `Активность`,
+  `ВидДвижения` и кратность; фактические новые номера возвращаются.
+
+План preview: `format:"accumulation-register-set-v1"`, `mode:"ordinary"`,
+`valueEncoding:"typed-v1"`, `target`, `registerKind`, `registrar`, `schema`
+(`lineNumber:"read-only-positive-integer"`, поля `{name,role,types}` и
+`registrarTypes`), `filter:{Регистратор:{type,value}}`,
+`filterFields:["Регистратор"]`,
+`precondition:{count, registrarState:{version,posted,markedForDeletion},
+records:[{lineNumber,fields}]}`, `requested:{expectedRecords,records}`,
+`changes:{operation,records}`, `postconditions:{count,operation,retained,
+desired}`. `precondition`/`retained` — снимки с `set:true`;
+`requested`/`changes`/`desired` — typed-v1 без `set`; `expectedRecords`
+в `requested` — без `set`, как во входе. Для `append` `retained` — старые
+полные строки по фактическим номерам, `desired` — новые payload без
+номеров; для `replace` `retained:[]`, `desired` — полный желаемый payload.
+План неизменяем; `precondition` — ровно наблюдённая область и состояние
+регистратора. `schema.fields[].types` содержит канонические `kind`, `tag`,
+квалификаторы (`length`/`allowedLength`, `digits`/`fractionDigits`/
+`allowedSign`, `dateFractions`, `values` для `movementKind`) и
+`metadataName`/`referenceType` для ссылок и перечислений;
+`schema.registrarTypes` — допустимые типы регистратора. Локализованных
+`presentation`/`synonym` в схеме нет. Apply сравнивает эту проекцию с живой
+схемой до привязки ключа: несовместимая схема — `409 conflict`, операция
+остаётся `previewed`.
+
+Preview не пишет. До первого чтения области создаётся native-набор
+`РегистрыНакопления[Имя].СоздатьНаборЗаписей()`, в него устанавливается
+`Отбор.Регистратор.Установить(Регистратор, Истина)`, затем перебираются
+фактические `.Имя`/`.Значение`/`.Использование`: `Регистратор` должен быть
+активен и точно совпасть typed-v1, любой другой активный business-отбор
+отклоняется. Область читается строгим ограниченным параметризованным
+запросом `ВЫБРАТЬ ПЕРВЫЕ 101` без `РАЗРЕШЕННЫЕ` по `Регистратор`,
+`НомерСтроки`, `Период`, `Активность`, `ВидДвижения` (если остатки),
+измерениям, ресурсам и реквизитам. Каждая прочитанная строка обязана точно
+совпасть с адресом по регистратору и полностью представляться typed-v1;
+неустановленный или непредставимый фактический снимок — отказ. Больше 100
+строк области — `413 response_limit_exceeded` на preview; на apply —
+`409 conflict`. `Набор.Прочитать()` не используется: источником области
+является ограниченный запрос, а не неограниченное чтение набора. Публичные
+helper-ы БСП для разницы набора не применяются.
+
+Apply:
+
+1. До резервации проверяются допуск, владелец, пригодность цели, живая
+   схема, сохранённый план и фильтр; несовместимость — preflight `409
+   conflict`, операция остаётся `previewed`, idempotency-ключ не
+   привязывается.
+2. В финальной транзакции в `Управляемом` режиме ставится исключительная
+   явная `БлокировкаДанных` на пространство набора записей
+   `РегистрНакопления.<Имя>.НаборЗаписей` с
+   `УстановитьЗначение("Регистратор", ссылка)`; это фактическое пространство
+   платформы для движений РН, а не таблица регистра. В
+   `Автоматическом`/смешанном режиме явная блокировка запрещена; само
+   CAS-чтение области выполняется `ВЫБРАТЬ ПЕРВЫЕ 101` по всей проекции
+   `ДЛЯ ИЗМЕНЕНИЯ`, но универсальной gap/area-гарантии для пустого
+   диапазона нет.
+3. Под транзакцией заново читается регистратор: `ВерсияДанных`, `Проведен`,
+   `ПометкаУдаления` должны точно совпасть с `precondition.registrarState`.
+   Затем область должна точно совпасть с `expectedRecords`/
+   `precondition.records`; иначе `409 conflict` без записи.
+4. В тот же native-набор добавляются строки; для каждой назначенной строки
+   все поля и `Регистратор` сверяются с планом typed-v1, активный отбор
+   проверяется повторно. Выполняется ровно одна операция
+   `Набор.Записать(Ложь)` для `append` или `Набор.Записать(Истина)` для
+   `replace`; `ОбменДанными.Загрузка` не выставляется, обработчики,
+   подписки и обычные права активны. Документ-регистратор не пишется, не
+   помечается и не проводится.
+5. Область перечитывается и сверяется: для `append` — старые строки по
+   фактическим номерам плюс мультимножество новых payload; для `replace` —
+   мультимножество всех полей. Регистратор перечитывается и его
+   `version/posted/markedForDeletion` должны остаться прежними. Это
+   происходит до commit. После первой штатной записи расхождение/ошибка не
+   выдаётся за успех: HTTP 500 `apply_failed` и terminal `failed` возможны
+   только при подтверждённом rollback; иначе lifecycle оставляет
+   `unknown`/`outcome_unknown`.
+
+Результат: `{target,registerKind,registrar,count,records:[{lineNumber,
+fields}]}` — фактически перечитанная вся область после записи, канонический
+порядок по фактическим `lineNumber`, `fields` — полные снимки с
+`set:true`. Для пустого `replace` — `count:0`, `records:[]`.
+`resultValueHash` — SHA-256 сохранённого результата; `audit.resultReference`
+всегда `null`. GET/status и точный replay терминального исхода читают
+сохранённый результат без живой схемы и без проверки прав цели; сохранённые
+`НомерСтроки` не пересчитываются.
+
+**Конкурентность и граница гарантии.** В `Управляемом` режиме область
+защищена исключительной явной блокировкой по регистратору. В файловом
+варианте автоматическая блокировка блокирует таблицы, а транзакция
+Serializable; в клиент-серверном `Автоматическом` режиме уровень изоляции
+зависит от СУБД. Финальное CAS-чтение `ВЫБРАТЬ ПЕРВЫЕ 101` по всей
+проекции `ДЛЯ ИЗМЕНЕНИЯ` блокирует прочитанные строки, но не доказывает
+gap/area lock; конкурентная вставка между CAS и `Записать(Истина)` может
+быть не видна повторному чтению и всё же попасть под замещение.
+Postcondition доказывает только видимую карту и состояние регистратора, не
+отсутствие такого фантома. RLS и разделение данных применяет платформа;
+сервис не читает условие разделения, не вводит отдельный guard и не
+доказывает полную видимость скрытых строк. Универсальная сериализация,
+переносимость между областями сеанса и обещание отсутствия бизнес-эффектов
+подписок не даются. Блокировки не исключают писателя, не соблюдающего ту же
+блокировку.
+
+**Граница нативной проверки.** Проверен локальный кандидат на тестовой
+файловой ИБ `8.3.27.2214` после проверки конфигурации, применимости и активации.
+В оборотном `ВыработкаМатериалов` по одному собственному `ОперацияБух`
+подтверждены пустая исходная область, preview без записи, append к пустому
+и непустому набору, точный replay, stale replace и несовпадение ожидаемого
+состава на preview (`409` без записи), replace количества и пустой replace.
+Независимое чтение подтвердило фактические номера и поля строк, сохранение
+документа и нулевые счётчики 216 других его регистров до и после цикла.
+Внешний контроль имел пустую область выбранного регистра и две неизменные
+наблюдаемые бухгалтерские записи; сохранность непустого соседнего набора
+движений выбранного регистра и непустого иного набора своего регистратора
+не доказана. Не подтверждены остатки, иные регистры/СУБД, RLS в ограниченном
+сеансе и межсеансовая конкурентность. Подписки не отключались; это не
+гарантирует отсутствия всех их побочных эффектов.
+
+Пример preview добавления одной строки (синтетический):
+
+```json
+{
+  "schemaVersion": 1,
+  "operationKind": "accumulation_register.set.append",
+  "parameters": {
+    "mode": "ordinary",
+    "target": "РегистрНакопления.<Имя>",
+    "registrar": {
+      "type": "ДокументСсылка.<Имя>",
+      "value": "<uuid>"
+    },
+    "expectedRecords": [],
+    "records": [
+      {
+        "fields": {
+          "Период": {"type": "Дата", "value": "YYYY-MM-DDTHH:MM:SS"},
+          "Активность": {"type": "Булево", "value": true},
+          "<Измерение>": {"type": "<тег>", "value": "<значение>"},
+          "<Ресурс>": {"type": "Число", "value": "1"}
+        }
+      }
+    ]
+  }
+}
+```
+
+Для балансового регистра в `fields` добавляется
+`"ВидДвижения": {"type": "ВидДвиженияНакопления", "value": "Приход"}`.
+
+### 5.14. Проводки регистра бухгалтерии: `accounting_register.set.append`/`replace` (прямой HTTP)
+
+Два вида меняют **все проводки одного точного регистратора** в
+одном регистре бухгалтерии с корреспонденцией обычной записью набора. Это не
+проведение и не запись документа, не изменение других регистров и не
+групповая обработка. В `info.operations`/`admission.operations` их нет; объявление — `directHttp.accountingRegisterSets`,
+серверный допуск структурный и повторяется на каждом preview/apply.
+
+**Граница v1.** Поддержаны только регистры с `Корреспонденция=Истина` и
+двумя непустыми балансовыми счетами из присоединённого плана счетов.
+Регистр без присоединённого плана видов характеристик
+(`ПланСчетов.ВидыСубконто = Неопределено`) или с
+`МаксКоличествоСубконто = 0` не поддерживается: физической таблицы
+`<Регистр>.Субконто` в таком контуре нет, и пустой состав не изображается.
+Вид субконто — точная ссылка
+`ПланВидовХарактеристикСсылка.<Имя ПВХ>` из `ПланСчетов.ВидыСубконто`, а не
+объединение типов значений этого ПВХ. Признак учёта субконто объявлен только
+у ресурсов: у измерения он не читается (в схеме `null`), у ресурса
+отсутствие связи допустимо (`subkontoAccountingFlag: null`), а объявленная
+связь обязана входить в `ПризнакиУчетаСубконто`. Забалансовые, помеченные
+счета и счета другого плана отклоняются. Прикладные реквизиты плана счетов
+не читаются и не подменяют штатные проверки платформы и правила
+конфигурации. Вид счёта (активный/пассивный/активно-пассивный) сам по себе
+сторону не запрещает.
+Межотчётные проводки (`УточнениеПериода <> 0`), безкорреспондентные
+регистры и односторонние записи вне v1. Имена регистра, плана счетов, ПВХ,
+счетов и видов в продуктовом коде отсутствуют. Поля `СчетДт`/`СчетКт`
+строятся из стороны, точного типа плана и роли; стандартный реквизит `Счет`
+не читается (у корреспонденции платформа использует `СчетДт`/`СчетКт`).
+В `standardAttributes` metadata GET динамические `ExtDimension*`-поля
+описываются безопасно, без типов при недоступности их динамического типа;
+legacy-объекты и их схема не меняются.
+
+`target` — точное `РегистрБухгалтерии.<Имя>` из метаданных подключённой ИБ,
+не `AIR_*`. `parameters.mode` — только точный литерал `"ordinary"`.
+`registrar` — ровно `{type,value}`: `type` — точный
+`ДокументСсылка.<Имя>` из набора типов стандартного реквизита
+`Регистратор`, `value` — канонический UUID существующей ненулевой ссылки.
+Документ не записывается и не проводится; право его изменения/проведения не
+требуется и не проверяется.
+
+**Строка.** `records[i]` содержит только:
+
+```json
+{
+  "fields": {
+    "Период": {"type": "Дата", "value": "YYYY-MM-DDTHH:MM:SS"},
+    "Активность": {"type": "Булево", "value": true},
+    "СчетДт": {"type": "ПланСчетовСсылка.<План>", "value": "<uuid>"},
+    "СчетКт": {"type": "ПланСчетовСсылка.<План>", "value": "<uuid>"},
+    "<БалансовоеИзмерение>": {"type": "<тег>", "value": "<значение>"},
+    "<БалансовыйРесурс>": {"type": "Число", "value": "1"},
+    "<Реквизит>": {"type": "<тег>", "value": "<значение>"}
+  },
+  "subkontoDebit": [
+    {"kind": {"type": "ПланВидовХарактеристикСсылка.<ПВХ>", "value": "<uuid>"},
+     "value": {"type": "<тег>", "value": "<значение>"}}
+  ],
+  "subkontoCredit": []
+}
+```
+
+`fields` содержит **только применимые** скалярные поля: `Период`,
+`Активность`, `СчетДт`, `СчетКт`, балансовые измерения/ресурсы (одно имя) и
+прикладные реквизиты. Небалансовое измерение/ресурс имеет раздельные
+`ИмяДт`/`ИмяКт`; поле стороны применимо только при соответствующем признаке
+учёта на реальном счёте этой стороны. Неприменимое поле в запросе
+запрещено, а в физической таблице обязано быть SQL NULL; отсутствие
+применимого поля — `400`, а не значение по умолчанию. `Регистратор`,
+`НомерСтроки` и `УточнениеПериода` в `fields` не принимаются. `СчетДт` и
+`СчетКт` — две непустые балансовые ссылки; `clear` для них не допускается.
+
+`subkontoDebit`/`subkontoCredit` обязательны для каждой строки. Для счёта
+стороны это полный список **всех** настроенных на нём видов субконто с
+непустыми значениями; `[]` допускается только если у счёта нет видов.
+Вид адресуется точной типизированной ссылкой `ПланВидовХарактеристикСсылка`,
+а не позицией, кодом, текстом или `СубконтоДт1`; значение проверяется по
+`ТипЗначения` этого вида и его квалификаторам, существование ссылки — без
+автосоздания. Дубликаты видов, вид не с этого счёта/стороны, лишний или
+пропущенный вид, `clear` и превышение `МаксимальноеКоличествоСубконто`
+отклоняются. Признаки `ТолькоОбороты`, `Суммовой`, `Валютный`,
+`Количественный` не перечисляются в коде: признаки учёта субконто
+перечисляются из `ПланСчетов.ПризнакиУчетаСубконто` и входят в схему как
+`subkontoAccountingFlags` и `accounts[].subkonto[].flags`; `ТолькоОбороты`
+описывается отдельным полем. Флаги не удаляют вид автоматически и не
+требуют ненулевого ресурса; нечитаемый или небулев флаг — отказ.
+
+**expectedRecords.** Обязателен для `append` и `replace`; `[]` — только для
+пустой области. Элемент повторяет `records` и дополнительно содержит
+фактический `lineNumber` и, если у регистра есть `ДлинаУточненияПериода`,
+`periodAdjustment: 0`. В этой версии допускается только фактический ноль;
+передавать `lineNumber`/`periodAdjustment` в `records` нельзя. Значения —
+канонический снимок `set:true` либо его нормализованная typed-v1 копия без
+`set`; `set:false`, `clear:false`, одновременные `clear` и `value`,
+неизвестные ключи и иная неканоническая форма отклоняются так же строго и
+при prebinding, и в финале. Сверка с живой областью точная (номера, поля,
+субконто, уточнение); расхождение — `409 conflict` до записи.
+
+При ошибке разбора параметров проводки preview может вернуть
+`details.path` — безопасный путь `records[i]`/`expectedRecords[i]` с
+положительным индексом, `fields.<имя метаданного>` или
+`subkontoDebit|subkontoCredit[i].kind|value`; ссылки, UUID и сырой текст
+платформы в него не попадают. Для остальных ошибок `details` остаётся
+пустым, как раньше.
+
+`records` — `append` 1..100, `replace` 0..100; итоговая область тоже не
+более 100. `append` сохраняет старые строки и их номера, новые номера
+назначает платформа. `replace` заменяет область целиком; равенство
+мультимножеств проверяется по всем полям и субконто, стабильность номеров и
+входного порядка не обещается. Пустой `replace` очищает только строки этого
+регистратора. Права: `Чтение`/`Изменение` регистра, `Чтение` типа
+регистратора, `Чтение` плана счетов и плана видов характеристик; документ не
+пишется.
+
+План preview: `format:"accounting-register-set-v1"`, `mode:"ordinary"`,
+`valueEncoding:"typed-v1"`, `target`, `correspondence:true`,
+`chartOfAccounts`, `subkontoPlan`, `maxSubkonto`, `registrar`, `schema`,
+`filter:{Регистратор:{type,value}}`, `filterFields:["Регистратор"]`,
+`precondition:{count,registrarState:{version,posted,markedForDeletion},
+records}`, `requested:{expectedRecords,records}`,
+`changes:{operation,records}` и
+`postconditions:{count,operation,retained,desired}`.
+`precondition`/`retained` — снимки с `set:true`; `requested`/`changes`/
+`desired` — typed-v1 без `set`. Публичное `precondition` содержит только
+`{count,registrarState,records}`; `filter`/`filterFields`/`registrar`
+остаются приватной формой сохранённого предусловия. `schema` содержит
+`correspondence`, `chartOfAccounts`, `subkontoPlan`, `maxSubkonto`,
+`periodAdjustmentLength`, `registrarTypes` (точный набор типов стандартного
+реквизита `Регистратор` как `{tag,referenceType,metadataName}`),
+`accountingFlags`, `subkontoAccountingFlags`, `lineNumber`,
+`periodAdjustment`, `fields` и `accounts`. `schema.fields` содержит
+`{name,role,balance,side,accountingFlag,subkontoAccountingFlag,types}`;
+имена флагов берутся из `ПланСчетов.ПризнакиУчета` и
+`ПланСчетов.ПризнакиУчетаСубконто`. `schema.accounts` — живая проекция
+уникальных счетов и их видов субконто из **всех** ожидаемых и новых строк:
+`{reference,markedForDeletion,offBalance,flags,subkonto}`,
+где `flags` содержит все признаки учёта счёта, а элементы `subkonto` —
+`{kind,turnoversOnly,flags,types}` со всеми признаками учёта субконто и
+типами значений вида. Локализованных `presentation`/`synonym` в схеме нет.
+
+Preview не пишет. До первого чтения области создаётся native-набор
+`РегистрыБухгалтерии[Имя].СоздатьНаборЗаписей()`, в него устанавливается
+`Отбор.Регистратор.Установить(Регистратор, Истина)`, и проверяется
+фактический отбор: `Регистратор` активен и точно совпал, других активных
+полей нет. Основная область читается строгим параметризованным запросом
+`ВЫБРАТЬ ПЕРВЫЕ 101` без `РАЗРЕШЕННЫЕ` по `Регистратор`, `НомерСтроки`,
+`Период`, `Активность`, `СчетДт`, `СчетКт`, `УточнениеПериода` (если есть),
+измерениям, ресурсам и реквизитам. Субконто читаются отдельным ограниченным
+запросом к **физической** таблице `<Регистр>.Субконто` по тем же
+регистратору/периоду/номеру/уточнению с полями `ВидДвижения`, `Вид`,
+`Значение`; сторона определяется системным `ВидДвиженияБухгалтерии`, а не
+локализованным представлением. Каждая строка обязана полностью
+представляться typed-v1: неприменимое поле — SQL NULL, применимое —
+установленное непустое значение, фактическое значение субконто — непустое
+(`clear`/пустая ссылка отклоняются), фактическое `УточнениеПериода` — 0;
+иначе сохранённый снимок непредставим и операция отклоняется (включая
+очистку). Больше 100
+строк или больше `2*maxSubkonto*100` аналитических строк —
+`413 response_limit_exceeded` на preview и `409 conflict` на apply.
+`Набор.Прочитать()` и виртуальные таблицы для CAS не используются.
+
+Apply в финальной транзакции: проверяются неизменяемый план, живая схема и
+проекция счетов/видов; в `Управляемом` режиме ставится исключительная явная
+блокировка пространства `РегистрБухгалтерии.<Имя>.НаборЗаписей` с
+`Регистратор`, а читаемые счета и виды субконто блокируются разделяемо в
+стабильном порядке. Уже под блокировкой проекция счетов и видов из всех
+ожидаемых и новых строк пересчитывается заново; расхождение с сохранённой
+схемой — `409` до записи. В `Автоматическом`/смешанном режиме явная блокировка
+запрещена; CAS-чтение области идёт `ДЛЯ ИЗМЕНЕНИЯ`, универсальной
+gap/area-гарантии нет. Регистратор (`version/posted/markedForDeletion`) и
+область повторно сверяются с `expectedRecords`; расхождение — `409` без
+записи. Строки добавляются в порядке: счета, скалярные поля, затем
+`СубконтоДт.Вставить`/`СубконтоКт.Вставить`; перед записью у каждой
+назначенной строки проверяются `Период`, `Активность`, все применимые поля и
+каждая пара вид/значение субконто без лишних элементов. Выполняется ровно
+одна операция `Набор.Записать(Ложь)` для
+`append` или `Набор.Записать(Истина)` для `replace`/очистки.
+`ОбменДанными.Загрузка` не выставляется; обработчики, подписки и права
+активны; документ-регистратор не пишется, не помечается и не проводится.
+Обе таблицы и состояние регистратора перечитываются до commit; неожиданная
+нормализация, отсутствующая проводка/субконто или расхождение — не успех.
+
+Результат:
+`{target,chartOfAccounts,correspondence:true,registrar,count,records}`;
+`records[i]` — `{lineNumber,fields,subkontoDebit,subkontoCredit,
+periodAdjustment}` с `set:true` в значениях и фактическими номерами.
+`resultValueHash` — SHA-256 сохранённого результата; `audit.resultReference`
+всегда `null`. GET/status и точный replay терминального исхода читают
+сохранённый результат без живой схемы и прав цели. Счётчики, счета и виды
+не пересчитываются.
+
+**Граница нативной проверки.** Для одного собственного регистратора проверены
+append, замена суммы и пустой replace. В первом прогоне после пустого replace
+наблюдались оставшиеся строки аналитики (`0/3`), причина не установлена.
+В отдельном цикле другого кандидата новый регистратор вернулся к `0/0`; этот
+результат не объясняет `0/3`. Исходный сбой платформы не воспроизведён. Не подтверждены непустые side-ресурсы и налоговые
+признаки, счета с субсчетами, сложные/пустые субконто, RLS ограниченного
+пользователя, многосеансовый CAS, другие конфигурации/СУБД и
+клиент-серверный автоматический режим. Обычная запись не гарантирует
+отсутствия побочных эффектов обработчиков и подписок.
+
+### 5.15. План видов характеристик: создание и цикл элемента (прямой HTTP)
+
+Этот срез не вводит новых маршрутов: используются те же
+`/v1/operations/preview/`, `/apply/` и `GET /{operationId}/`. Тип значения
+характеристики — **описание типа** (`ТипЗначения`), а не ссылка на
+экземпляр организации. Значение для `СправочникСсылка.Организации` — это тег
+`"СправочникСсылка.Организации"`, а не UUID организации.
+
+**Создание (`object.create`, descriptor 1).** Цель — точный
+`ПланВидовХарактеристик.<Имя>` из метаданных ИБ, `objectKind: "element"`.
+`fields` содержит `Наименование`, обязательный `ТипЗначения` — непустой
+массив 1..64 канонических тегов из
+`metadata.description.object.typeDescription.valueTypes`, и при необходимости
+прикладные реквизиты. Тег вне `Мета.Тип` даёт `400 invalid_parameter`;
+создание использует прежний legacy-конструктор `ОписаниеТипов` с
+квалификаторами **по умолчанию**, без наследования квалификаторов из
+метаданных. Точное членство тегов проверяется по live `Мета.Тип` отдельно;
+если defaults не помещаются в ограничения метаданных (например, строке
+метаданных задана длина), это `403 operation_not_allowed`, а не молчаливое
+изменение описания. Ограничения метаданных видны отдельно в `valueType`.
+Сохранённый старый план хранит только теги: если он больше не совместим с
+живыми `Мета.Тип`/defaults, apply возвращает `409 conflict`, а не молча
+пересобирает описание.
+Параметр `mode` для `object.update`/`mark_deleted`/`delete` не принимается:
+`ordinary` неявный. Для `object.create` ПВХ используется прежняя форма без
+`mode`; `mode` остаётся opt-in только для элемента точного справочника.
+Например:
+
+```json
+{
+  "schemaVersion": 1,
+  "operationKind": "object.create",
+  "parameters": {
+    "target": "ПланВидовХарактеристик.ОбъектыАдресацииЗадач",
+    "objectKind": "element",
+    "fields": {
+      "Наименование": "AIDW-<метка>",
+      "ТипЗначения": ["СправочникСсылка.Организации"]
+    }
+  }
+}
+```
+
+**Обновление (`object.update`, descriptor 1).** `parameters`:
+`{target, reference:{type:"ПланВидовХарактеристикСсылка.<Имя>", value:"<uuid>"},
+fields:{...}}`. `reference` — точный UUID элемента этого же плана, не
+представление и не ссылка другого типа; группы отклоняются.
+`fields` непусты и поддерживают `Наименование` (обычная строка) и **собственные
+прикладные реквизиты** плана с типами `Строка`, `Число`, `Булево` и точной
+ссылкой `СправочникСсылка`/`ДокументСсылка`/`ПланВидовХарактеристикСсылка` в
+кодировке `typed-v1` §5.4. `ТипЗначения` при update запрещён:
+описание типа задаётся при создании и сохраняется; `Код`, `Родитель`, группы,
+табличные части и `load` в этот срез не входят.
+
+```json
+{
+  "schemaVersion": 1,
+  "operationKind": "object.update",
+  "parameters": {
+    "target": "ПланВидовХарактеристик.ОбъектыАдресацииЗадач",
+    "reference": {
+      "type": "ПланВидовХарактеристикСсылка.ОбъектыАдресацииЗадач",
+      "value": "<uuid>"
+    },
+    "fields": {"Наименование": "AIDW-<новая метка>"}
+  }
+}
+```
+
+План `characteristic-type-v1` фиксирует точную цель, `reference` и состояние:
+`Наименование`, полное описание `ТипЗначения` с квалификаторами,
+`ЭтоГруппа`/`ПометкаУдаления` и снимки изменяемых реквизитов. Apply
+перечитывает объект под транзакцией и сравнивает **полное** описание типа,
+включая длину строки, разрядность числа, части даты и допустимую длину
+двоичных данных; расхождение — `409 conflict` без записи. Если фактическую
+форму описания нельзя представить (например, определяемый тип), операция
+получает явный `403 operation_not_allowed`, а не сравнение только по именам
+типов. После одной обычной `Объект.Записать()` объект перечитывается;
+несовпадение типа или изменённых полей — не успех.
+
+В `Управляемом` режиме блокируется точная строка элемента ПВХ; в
+`Автоматическом`/смешанном сначала блокируется служебная строка операции,
+затем — параметризованный `ДЛЯ ИЗМЕНЕНИЯ` по точной типизированной ссылке.
+Универсальной gap-гарантии нет; это то же ограничение, что у листовых
+операций.
+
+**Пометка (`object.mark_deleted`).** `parameters`:
+`{target, reference}`. Уже помеченный элемент — `409 conflict`; пометка
+ставится одним штатным
+`УстановитьПометкуУдаления(Истина, Ложь)`, без каскада и обхода ссылок.
+Результат — `{target,reference,state}` с `state.ПометкаУдаления:true`;
+описание типа сохраняется.
+
+**Прямое удаление (`object.delete`).** `parameters`: `{target, reference}`.
+Пометка не требуется и не снимается (удаление без снятия пометки): можно
+удалить и уже помеченный свой элемент. Как и для справочников, сервис не проверяет предопределённость,
+детей и входящие ссылки: удаляет один штатный `Объект.Удалить()`, который не
+проверяет целостность и может оставить ссылки. Отсутствие подтверждается
+выборкой по точной ссылке; результат — `{target,reference,exists:false}`.
+
+**Допуск и совместимость.** Новые виды `object.update`/`mark_deleted`/`delete`
+не входят в `info.operations`/`admission.operations` и объявлены в
+`info.directHttp.characteristicTypes`; серверный допуск структурный по
+точному имени ПВХ. `object.create` для ПВХ остаётся в прежнем descriptor 1,
+поэтому старые планы создания и их формат не переписаны; его результат —
+legacy `{target,reference,objectKind}`. `object.update`/`mark_deleted`
+возвращают `{target,reference,state}`, `object.delete` —
+`{target,reference,exists:false}`. Права:
+create — добавление и чтение; update/mark — изменение и чтение; delete —
+удаление и чтение. Каждый preview/apply проверяет права и неизменяемый план;
+apply связан с preview, идемпотентен, пишет status/audit и не повторяется
+автоматически. Ограничения среза: только элемент (не группа), только
+`ordinary`, без изменения типа существующей характеристики, без ТЧ и без
+`ОбменДанными.Загрузка`.
+
+**Граница проверки.** Нативно подтверждено на локальном кандидате в тестовой
+файловой ИБ `8.3.27.2214`: импорт/проверка/применимость/активация CFE,
+создание нового вида `ОбъектыАдресацииЗадач` с описанием типа
+`СправочникСсылка.Организации`, точный повтор, переименование, отказ при
+устаревшем плане, пометка и прямое удаление. Независимый read-back реального
+описания типа подтвердил единственный тип ссылки после изменения и пометки;
+после удаления цель отсутствует; дополнительный прогон подтвердил
+`Предопределенный=false` и отсутствие записи после preview. Предопределённые
+виды не были целями. Другие ПВХ, квалификаторы примитивных типов в native,
+другие СУБД и режимы блокировок, отдельный неполноправный сеанс не проверялись.
+Это результат конкретного локального кандидата, а не проверка релизного CFE.
+
+### 5.16. План счетов: непредопределённый счёт (`account-v1`, прямой HTTP)
+
+Срез не вводит новых маршрутов: используются те же
+`/v1/operations/preview/`, `/apply/` и `GET /{operationId}/`. Цель — точный
+`ПланСчетов.<Имя>` из метаданных подключённой ИБ; не-план счетов, `AIR_*` и
+неточное имя отклоняются. Виды — `object.create`, `object.update`,
+`object.mark_deleted`, `object.delete`, descriptor 1. В
+`info.operations`/`admission.operations` они не входят и объявлены в `info.directHttp.accounts`; серверный допуск структурный.
+`descriptorVersion` в корне preview не передаётся: descriptor 1 неявный,
+явная 1 отклоняется, а 2 к счёту не применяется.
+
+**Создание (`object.create`).** `parameters` содержит только `target` и
+`fields`; `fields` — ровно `Код`, `Наименование`, `Вид`:
+
+```json
+{
+  "schemaVersion": 1,
+  "operationKind": "object.create",
+  "parameters": {
+    "target": "ПланСчетов.Хозрасчетный",
+    "fields": {
+      "Код": "099",
+      "Наименование": "AIDW-<метка>",
+      "Вид": "АктивноПассивный"
+    }
+  }
+}
+```
+
+`Вид` принимается именем значения системного перечисления `ВидСчета`
+(в русской ИБ — `Активный`, `Пассивный`, `АктивноПассивный`; также
+принимаются XML-имена `Active`, `Passive`, `ActivePassive`) или объектом
+`{"type":"ВидСчета","value":"..."}`. `Код` обязателен и
+проверяется по **фактической** `МаскаКода`/`ДлинаКода` метаданных: символ
+`@` — позиция заглавной буквы или цифры, остальные символы маски —
+разделители; полное заполнение маски не требуется, поэтому допустимы
+короткие коды и частично заполненные группы, например `01`, `01.К`,
+`08.01.1`. Пробелы и строчные буквы в коде не принимаются: план должен
+содержать тот код, который будет прочитан после записи. Маска с
+неподдерживаемыми специальными символами (`!`, `9`, `#`, `N`, `U`, `X`,
+`^`, `h`) без экранирования `\` даёт явный `403 operation_not_allowed`,
+а не догадку; экранированный символ — литеральный разделитель. Свободный код обязателен; занятый код — `409 conflict` независимо от
+`КонтрольУникальности` метаданных (свойство публикуется как справочное);
+проверка повторяется под финальной блокировкой. Сервер не назначает код, не заполняет родителя,
+аналитику, признаки учёта, ТЧ и не включает режим загрузки. После одной
+штатной `Записать()` счёт перечитывается: код, имя, вид, `ПометкаУдаления =
+false`, `Предопределенный = false` и пустой `Родитель` подтверждаются
+полями.
+
+**Обновление (`object.update`).** `parameters`:
+`{target, reference:{type:"ПланСчетовСсылка.<Имя>",value:"<uuid>"},
+fields:{Наименование:"..."}}`. Допускается только `Наименование`; `Код`,
+`Вид`, `Родитель`, группы, аналитика, флаги, ТЧ и `mode` отклоняются.
+`reference` — точная типизированная ссылка этого же плана; предопределённый
+или помеченный счёт отклоняется. После записи имя должно совпасть, а код и
+вид — сохраниться.
+
+**Пометка (`object.mark_deleted`).** `parameters`: `{target, reference}`.
+Уже помеченный или предопределённый счёт — отказ. Пометка ставится одним
+`УстановитьПометкуУдаления(Истина, Ложь)`, без каскада; код и вид
+сохраняются.
+
+**Прямое удаление (`object.delete`).** `parameters`: `{target, reference}`;
+пометка не требуется и не снимается. Пользователь явно выбрал удаление
+только конечного счёта: штатный `ПланСчетовОбъект.Удалить()` каскаден,
+поэтому перед ним под финальной транзакционной блокировкой повторно
+проверяется отсутствие **любых** подчинённых счетов; иначе `409 conflict`
+без удаления. В `Управляемом` режиме create/delete берут исключительную
+`БлокировкуДанных` всей точной таблицы плана без полей (не точечный `ДЛЯ
+ИЗМЕНЕНИЯ`): это сериализует вставку счёта/подчинённого со штатной записью
+и закрывает гонку между проверкой и удалением. В
+`Автоматическом`/смешанном режиме такая гарантия не доказывается, поэтому
+create/delete получают явный `403 operation_not_allowed` уже на preview (и
+повторно при резервации/финале), а update/mark используют
+параметризованный `ДЛЯ ИЗМЕНЕНИЯ` существующей строки. Универсальной
+gap-гарантии нет; платформенная блокировка и проверки кода/детей
+выполняются в области данных, которую видит сеанс, и счёт другого
+разделителя не является ребёнком этой точной ссылки.
+Предопределённые счета целями не являются. Входящие ссылки и проводки
+не проверяются: срез предназначен для удаления неиспользованного счёта;
+сервис не создаёт и не меняет движения.
+
+**Разделение данных.** Active partition не поддерживается. Перед
+preview/reservation/финалом проверяется состав `Метаданные.ОбщиеРеквизиты`:
+`РазделениеДанныхОбщегоРеквизита.Разделять`, только точный
+`Состав.Найти(МетаЦели)` (сбой или не-точный элемент — отказ, не
+«отсутствие»), `ИспользованиеОбщегоРеквизита`
+(`Авто`/`Использовать`/`НеИспользовать`), `АвтоИспользованиеОбщегоРеквизита`,
+а также `УсловноеРазделение` общего реквизита и элемента состава (константа
+или `Булево`). Условия conjunctive: одно доказанное `Ложь` отключает
+разделитель. Различаются отсутствие условия, условный `false`, активное и
+неизвестное состояние. Допускается «нет участия» разделителя. В managed
+допускается статическое отключение литеральной `Ложью` и отключение
+boolean-константой, прочитанной как `Ложь` (право чтения, точное разрешение
+`Константа.<Имя>`), где константа удерживается разделяемо и значение
+перепроверяется под блокировкой. В automatic/mixed любое условное отключение
+(литеральная `Ложь` или константа) отвергается; допускается только отсутствие
+участия. Активное, безусловное, неизвестное или нечитаемое условие
+отвергается в любом режиме. Решение не выводится из
+параметров сеанса и не подменяет разделение. В `Управляемом` режиме сначала
+фиксируется служебная строка; затем отдельной блокировкой — отсортированные
+разделяемые константы; под ними выполняется strict-сравнение набора
+зависимостей; затем отдельной
+управляемой блокировкой фиксируется цель (вся таблица для create/delete или
+точная строка для update/mark), после чего условие повторно проверяется под
+обеими блокировками до CAS/кода/детей/мутации. Разделители и константы не
+изменяются. В `Автоматическом`/смешанном режиме условное отключение
+(литеральная `Ложь` или константа) отвергается fail-closed; активное
+разделение не поддерживается, межобластная
+гарантия не обещается. Terminal GET/повтор читает сохранённый план и
+результат без проверки разделения. Это статическая граница, а не native
+PASS.
+
+План `account-v1` содержит `format,mode,valueEncoding,target,operation,
+precondition,changes,postconditions`. Для update/mark/delete `precondition`
+— `{reference,state}`; `state` — `Версия` (строка `ВерсияДанных` только
+читается), `Код`, `Наименование`, `Вид`, `ПометкаУдаления`,
+`Предопределенный`. Apply в финальной транзакции сравнивает версию и весь
+снимок; расхождение — `409 conflict` без записи. `ВерсияДанных` не
+записывается, постусловия проверяются по полям. Для create `precondition` —
+`{Код}`; занятость повторно проверяется под блокировкой. Результат —
+`{target,reference,state}` или `{target,reference,exists:false}`; `state`
+результата не содержит версию. GET/точный повтор читают сохранённый план и
+результат без живой схемы. Движения и проводки не создаются и не меняются;
+`ОбменДанными.Загрузка` не выставляется.
+
+**Схема (read-only GET).** `GET /v1/metadata/description/?metadataName=
+ПланСчетов.<Имя>` для класса `ПланСчетов` публикует фактические `codeMask`,
+`codeLength`, `descriptionLength`, `checkUnique`, `maxExtDimensionCount`,
+`hierarchical`, `kindField` (имя, тип `ВидСчета` и канонические русские значения; XML-имена значений принимаются на входе),
+`accountingFlags`, `extDimensionAccountingFlags` и `extDimensionTypes`.
+`checkUnique` публикуется как свойство метаданных, но занятость кода
+проверяется всегда. Это описание схемы, а не разрешение записи; значения счетов и движения не
+читаются. `GET /v1/metadata/objects/?class=ПланСчетов` перечисляет планы
+счетов текущей ИБ.
+
+**Граница проверки.** На локальном кандидате в тестовой ИБ `8.3.27.2214`
+подтверждены create/replay, rename, stale update `409` без изменения, mark
+и direct delete. Независимое чтение проверяло код, имя, вид,
+`Предопределенный`, родителя, пометку, отсутствие детей и проводок.
+`status` и `audit` сверены для каждого apply. Не проверялись отказ
+при наличии дочерних счетов, конкурентная запись, активное разделение и
+отдельный неполноправный сеанс; неизменность всех проводок не доказана.
+
+### 5.17. План видов расчёта: непредопределённый вид (`calculation-type-v1`, прямой HTTP)
+
+Срез не вводит новых маршрутов: используются те же
+`/v1/operations/preview/`, `/apply/` и `GET /{operationId}/`. Цель — точный
+`ПланВидовРасчета.<Имя>` из метаданных подключённой ИБ; другие классы,
+`AIR_*` и неточное имя отклоняются. Виды — `object.create`, `object.update`,
+`object.mark_deleted`, `object.delete`, descriptor 1. В
+`info.operations`/`admission.operations` они **не входят** и объявлены в `info.directHttp.calculationTypes`;
+серверный допуск структурный. `descriptorVersion` в корне preview не
+передаётся: descriptor 1 неявный, `mode`/`load` в `parameters` не
+принимаются, `ordinary` неявный.
+
+Неподдержанная цель, цель другого класса, числовой код, составной или
+неприменимый реквизит получают структурный отказ; отката на другой срез или
+режим нет. Срез — объектный цикл **вида расчёта**, а не расчёт: сервис не запускает
+расчёт, не пишет движения и регистры, не меняет базовые/ведущие/вытесняющие
+виды, табличные части, системные поля и `ОбменДанными.Загрузка`. Обработчики
+и подписки, включая регистрацию обмена, не отключаются; их побочные действия
+не обещаются.
+
+**Создание (`object.create`).** `parameters` содержит только `target` и
+`fields`; `fields` — ровно `Код` и `Наименование`:
+
+```json
+{
+  "schemaVersion": 1,
+  "operationKind": "object.create",
+  "parameters": {
+    "target": "ПланВидовРасчета.Удержания",
+    "fields": {
+      "Код": "A13",
+      "Наименование": "AIDW-<метка>"
+    }
+  }
+}
+```
+
+`Код` и его квалификаторы берутся из фактических метаданных цели:
+`ТипКодаПланаВидовРасчета`, `ДлинаКода`, `ДопустимаяДлинаКода`.
+Поддерживается только строковый код; числовой код плана явно отвергается
+(`403 operation_not_allowed`), а не читается как строка. Свободный код
+обязателен: занятый код — `409 conflict`. Проверка выполняется на preview и
+повторно под финальной управляемой блокировкой всей точной таблицы плана.
+Сервер не назначает код, не заполняет предопределённость, зависимости и
+табличные части; предопределённые цели не поддерживаются. После одной
+штатной `СоздатьВидРасчета()`/`Записать()` объект перечитывается: код, имя,
+`ПометкаУдаления = false` и `Предопределенный = false` подтверждаются
+полями.
+
+**Обновление (`object.update`).** `parameters`:
+`{target, reference:{type:"ПланВидовРасчетаСсылка.<Имя>",value:"<uuid>"},
+fields:{...}}`. Допускаются `Наименование` и собственные простые реквизиты
+из малой безопасной матрицы: `Строка`, `Число` (каноническая десятичная
+строка, как в typed-v1) и `Булево`. Составной тип, ссылки, дата,
+хранилище, ТЧ, системные поля и неизвестное имя отклоняются. Служебные
+имена `Версия`, `reference`, `state`, `exists` собственными реквизитами не
+принимаются. `Код` при update неизменяем; `Наименование` можно не передавать,
+если меняются только собственные реквизиты. `reference` — точная
+типизированная ссылка этого же плана; предопределённый или помеченный вид
+отклоняется.
+
+**Пометка (`object.mark_deleted`).** `parameters`: `{target, reference}`.
+Уже помеченный или предопределённый вид — отказ. Пометка ставится одним
+штатным `УстановитьПометкуУдаления(Истина)` (один аргумент; HBK 8.3.27.2214),
+без каскада; код и имя сохраняются.
+
+**Прямое удаление (`object.delete`).** `parameters`: `{target, reference}`;
+пометка не требуется и не снимается. Удаляет один штатный `Объект.Удалить()`
+по точной ссылке. Каскад и проверка входящих ссылок не выполняются и не
+обещаются: ссылки на удалённый вид могут остаться, а зависимые данные не
+переписываются. Для удаления неиспользованного вида это решение оператора.
+
+**Режимы и блокировки.** `object.create` требует управляемого режима
+блокировки данных: в `Управляемом` режиме берётся исключительная
+`БлокировкаДанных` всей точной таблицы плана без полей, поэтому свободный
+код проверяется до вставки. В `Автоматическом`/смешанном режиме create явно
+отклоняется (`403 operation_not_allowed`) на preview, при резервации и в
+финале. `object.update`/`mark_deleted`/`delete` используют параметризованный
+запрос с точным отбором `ГДЕ Т.Ссылка = &Ссылка ... ДЛЯ ИЗМЕНЕНИЯ`.
+В File-варианте `Автоматического`/смешанного режима `ДЛЯ ИЗМЕНЕНИЯ`
+может блокировать целые таблицы цели (HBK 8.3.27.2214,
+`FORUPDATEStatement`), а не только строку; row-level блокировка и
+универсальная gap-гарантия не обещаются.
+Строка `lock` в `info.directHttp.calculationTypes` — статический
+descriptor, а не runtime-проба: `exact-row-for-update-mark-delete`
+относится к managed или точному query selection, а не к File
+automatic/mixed.
+
+**Разделение данных.** Active partition не поддерживается. Перед
+preview/reservation/финалом проверяется состав `Метаданные.ОбщиеРеквизиты`
+тем же fail-closed правилом, что и для счёта (`Разделять`,
+`Состав.Найти(МетаЦели)`, `Использование`/`АвтоИспользование`,
+`УсловноеРазделение`); допускается только отсутствие участия. В managed
+разрешены статическое отключение литеральной `Ложью` и boolean-константа
+`Ложь` с удержанием и повторной проверкой. В `Управляемом` режиме
+порядок: служебная строка операции; отдельная блокировка отсортированных
+разделяемых констант; strict-сравнение набора; отдельная блокировка цели
+(вся таблица для create, точная строка для остальных); повторная проверка
+до CAS/мутации. В `Автоматическом`/смешанном режиме условное отключение
+(литеральная `Ложь` или константа) отвергается; допускается только
+отсутствие участия.
+Terminal GET/повтор читает сохранённый план и результат без
+живой схемы и без проверки разделения.
+
+**План и CAS.** План `calculation-type-v1` содержит `format`, `mode`,
+`valueEncoding`, `target`, `operation`, `codeType`, `attributeKinds`,
+`precondition`, `changes`, `postconditions`. Для update/mark/delete
+`precondition` — `{reference,state}`; `state` — прочитанная `Версия`
+(`ВерсияДанных` только читается), `Код`, `Наименование`, `ПометкаУдаления`,
+`Предопределенный` и снимки изменяемых собственных реквизитов. Apply в
+финальной транзакции сравнивает версию и весь снимок; расхождение —
+`409 conflict` без записи. Для create `precondition` — `{Код}`, занятость
+повторно проверяется под блокировкой. `attributeKinds` фиксирует виды
+затронутых собственных реквизитов, поэтому сохранённые формы читаются без
+живой схемы. Результат — `{target,reference,state}` или
+`{target,reference,exists:false}`; `state` результата не содержит версию.
+При потере ответа автоматический повтор не выполняется: сначала status и
+независимое чтение.
+
+**Схема (read-only GET).** `GET /v1/metadata/description/?metadataName=
+ПланВидовРасчета.<Имя>` для класса `ПланВидовРасчета` публикует фактические
+`referenceType`, `codeType`, `codeLength`, `codeAllowedLength`,
+`descriptionLength`, `updateFields` (Наименование и применимые собственные
+скалярные реквизиты), `updateValueKinds`, `codeRule`, `updateRule` и
+`predefined`. Это описание схемы, а не разрешение записи; виды расчёта не
+читаются. `GET /v1/metadata/objects/?class=ПланВидовРасчета` перечисляет
+планы видов расчёта текущей ИБ.
+
+**Граница проверки.** Ограниченный цикл выполнен на локальном кандидате
+в тестовой ИБ `8.3.27.2214`, с управляемыми блокировками и без активного
+разделения цели. HTTP create/replay,
+update `КраткоеНаименование`, stale `409` с `failed/mutation:none`,
+noncanonical ref `400` без изменения состояния, mark и direct delete без
+unmark; независимое
+чтение полей, status/audit и отсутствие вида после delete подтверждены.
+Контроли расчёта зарплаты — только счётчики, не полная сверка данных;
+побочные эффекты обработчиков не аудировались. Таблицы базовых и вытесняющих
+видов расчёта отдельно не прочитаны;
+automatic/mixed, другие планы, конкурентная запись, active partition,
+числовой код, составной/ссылочный реквизит и отдельный неполноправный
+сеанс не проверялись. CFE сохраняет **статический**
+`nativeStatus:"not-verified;documented-boundary"`; это не runtime-проба и
+не утверждение о непроверенности конкретной активной сборки.
+
+### 5.18. План обмена: узел без запуска обмена (`exchange-node-v1`, прямой HTTP)
+
+Срез не вводит новых маршрутов: используются те же
+`/v1/operations/preview/`, `/apply/` и `GET /{operationId}/`. Цель — точный
+`ПланОбмена.<Имя>` из живых метаданных подключённой ИБ; имя плана не
+перечисляется allowlist’ом. Цель проверяется как точное семейство
+`ПланОбмена.` и типизированная V2-ссылка `ПланОбменаСсылка.<Имя>`; права,
+managed-режим и разделение данных — условия допуска. Тест только со своим
+новым узлом не задаёт дополнительных ограничений: коды штатных узлов или
+признак текущего узла сами по себе не основания для отказа.
+
+Виды — `object.create`, `object.update`, `object.mark_deleted`,
+`object.delete`, descriptor 1. В `info.operations`/`admission.operations`
+они **не входят** и объявлены в
+`info.directHttp.exchangeNodes`; `exchangeNodes.operationKinds` содержит
+ровно эти четыре вида. `descriptorVersion` в корне preview не передаётся:
+descriptor 1 неявный, `mode`/`load` в `parameters` не принимаются,
+`ordinary` неявный.
+
+Срез — объектный цикл **узла плана обмена**, а не обмен: сервис не
+запускает обмен, не проверяет подключение, не вызывает
+`ВыбратьИзменения`, не создаёт и не удаляет регистрации изменений, не
+запускает задания и не выполняет инициализацию. Обработчики и подписки не
+отключаются и не обходятся; платформа и hooks могут отказать в записи или
+иметь собственные эффекты, которые сервис не обещает и не отменяет.
+
+**Создание (`object.create`).** `parameters` содержит только `target` и
+`fields`; `fields` — ровно `Код` и `Наименование`:
+
+```json
+{
+  "schemaVersion": 1,
+  "operationKind": "object.create",
+  "parameters": {
+    "target": "ПланОбмена.<Имя>",
+    "fields": {
+      "Код": "T14",
+      "Наименование": "AIDW-<метка>"
+    }
+  }
+}
+```
+
+`Код` проверяется только по метаданным цели: это строка с `ДлинаКода` и
+`ДопустимаяДлинаКода` (у плана обмена нет `ТипКода`); ASCII/Unicode/`000`/
+`001` не являются отдельной политикой сервиса. Свободный код определяется
+query-семантикой точной таблицы плана: занятый код — `409 conflict`,
+проверка повторяется под финальной managed-блокировкой. После
+`СоздатьУзел()` и присваивания `Код`/`Наименование`, до `Записать()`, у
+нового объекта проверяются фактически присвоенный код, `ЭтотУзел=false` и
+счётчики `0/0`; после одной штатной `Записать()` объект перечитывается и
+сверяется с естественными инвариантами нового узла. Операция не назначает
+системные поля обмена, табличные части
+и не добавляет коды, которых нет в `fields`.
+
+**Обновление (`object.update`).** `parameters`:
+`{target, reference:{type:"ПланОбменаСсылка.<Имя>",value:"<uuid>"},
+fields:{Наименование:"..."}}`; среди операций над существующим узлом
+только update принимает `fields` (create принимает `fields` с `Код` и
+`Наименование`). Принимается ровно одно поле — `Наименование`. Код,
+`ЭтотУзел`, счётчики и
+системные поля обмена не присваиваются: сервис сохраняет фактические
+значения и сверяет полный снимок CAS. Текущий узел, его
+`ЭтотУзел()`-ссылка и live-флаг не являются отдельным запретом: операция
+идёт по exact reference, а решение о допустимости остаётся платформе и
+hooks.
+
+**Пометка (`object.mark_deleted`).** `parameters`: `{target, reference}`;
+`fields` не принимаются. Пометка ставится одним штатным
+`УстановитьПометкуУдаления(Истина)` (один аргумент; HBK 8.3.27.2214) без
+сервисного каскада; код, `ЭтотУзел` и счётчики сохраняются. Текущий узел
+не является специальным запретом сервиса.
+
+**Прямое удаление (`object.delete`).** `parameters`: `{target, reference}`;
+пометка не требуется и не снимается. Удаляет один штатный `Объект.Удалить()`
+по точной ссылке; сервис не выполняет fallback, не меняет другие поля и не
+вызывает обмен. Сервис не выполняет собственный каскад; платформа и hooks
+могут отказать или иметь эффекты, включая связанные данные; сервис не
+обещает отсутствие таких эффектов и
+не очищает регистрации изменений.
+
+**Режимы и блокировки.** Все четыре вида требуют управляемого режима:
+глобальный режим и `РежимУправленияБлокировкойДанных` точного плана
+должны быть `Управляемый`; иначе preview/apply отклоняются
+(`403 operation_not_allowed`). `object.create` берёт исключительную
+`БлокировкаДанных` всей точной таблицы плана без полей;
+`update`/`mark_deleted`/`delete` — точную строку `Ссылка`. Row-level и
+универсальная gap-гарантия не обещаются; в File managed блокировка может
+затрагивать больше строк, чем точная цель. Строка `lock` в
+`info.directHttp.exchangeNodes` — статический descriptor, не runtime-проба.
+
+**Разделение данных.** Active partition не поддерживается. Перед
+preview/reservation/финалом проверяется состав `Метаданные.ОбщиеРеквизиты`
+тем же fail-closed правилом, что и для счёта; в `Управляемом` режиме
+порядок: служебная строка операции; отсортированные разделяемые константы;
+strict-сравнение; отдельная блокировка цели (вся таблица для create, точная
+строка для остальных); повторная проверка до CAS/мутации. Terminal GET и
+точный повтор читают сохранённый план и результат без живой схемы и без
+проверки разделения.
+
+**План, CAS и счётчики.** План `exchange-node-v1` содержит `format`, `mode`,
+`valueEncoding`, `target`, `operation`, `codeType`, `codeLength`,
+`codeAllowedLength`, `descriptionLength`, `precondition`, `changes`,
+`postconditions`. Для create `precondition` — `{Код}`; для update/mark/
+delete — `{reference,state}`. `state` — прочитанная `Версия`
+(`ВерсияДанных` только читается), `Код`, `Наименование`,
+`ПометкаУдаления`, `ЭтотУзел`, `НомерОтправленного`, `НомерПринятого`;
+apply сверяет версию и весь снимок, включая фактические `ЭтотУзел` и
+счётчики, без ожидания `current=false` или `reference<>current`.
+`postconditions` имеют три формы: create — `{exists,current,countersUnchanged}`
+(natural new-node), update/mark — `{referenceUnchanged,codeUnchanged,
+flagCountersPreserved}`, delete — `{exists:false}`. Результат —
+`{target,reference,state}` или `{target,reference,exists:false}`. Счётчики
+читаются и сравниваются, но не присваиваются и не инкрементируются.
+
+**Архив и terminal.** Сохранённый план/результат читаются metadata-free:
+target проверяется как точное каноническое семейство `ПланОбмена.`, тег
+ссылки привязан к target, ссылка и состояние — strict shape; nil UUID
+отклоняется, `codeLength`/`descriptionLength` целые положительные,
+счётчики целые неотрицательные. Terminal не зависит от живой схемы и не
+требует текущего узла или `ЭтотУзел=false` в сохранённом существующем
+состоянии.
+
+**Схема (read-only GET).** `GET /v1/metadata/description/?metadataName=
+ПланОбмена.<Имя>` для класса `ПланОбмена` публикует фактические
+`referenceType`, `codeType`, `codeLength`, `codeAllowedLength`,
+`descriptionLength`, `updateFields` (только `Наименование`),
+`updateValueKinds`, `codeRule`, `updateRule`, `predefined` (не
+поддерживается) и `counters`. Это описание схемы, а не разрешение записи;
+узлы не читаются. `GET /v1/metadata/objects/?class=ПланОбмена`
+перечисляет планы обмена текущей ИБ.
+
+**Граница проверки.** На локальном кандидате в тестовой ИБ `8.3.27.2214`
+подтверждены установка, create/replay, rename, stale conflict, структурные
+отказы, mark и direct delete только собственного нового узла. Штатные узлы
+не менялись. Таблица `ПланОбмена.<Имя>.Изменения` не была доступна для
+независимой проверки; отсутствие всех регистраций или побочных эффектов не
+доказано. Другие планы, изменение текущего узла, эффекты обработчиков и конкурентная
+запись не проверялись. `nativeStatus` и `lock` — статические метки, не
+проверка фактического сеанса.
+
+### 5.19. `workflow-object-v1`: бизнес-процессы и задачи без запуска
+
+**Область.** Один общий lifecycle для точных
+`БизнесПроцесс.<Имя>` и `Задача.<Имя>`: `object.create`,
+`object.update`, `object.mark_deleted`, `object.delete`, `ordinary`,
+descriptor 1. `objectKind`, `mode` и явный `descriptorVersion` в
+`parameters` не принимаются. Имена целей нативного сценария и его условия
+не являются allowlist или фильтром допуска:
+цель, реквизиты, адресация и права берутся из метаданных подключённой ИБ.
+Срез объявлен в `info.directHttp.workflowObjects`; `info.operations` и
+`admission.operations` его не перечисляют.
+
+**Формы запроса.** `create` — `{target,fields}`; `update` —
+`{target,reference:{type:"БизнесПроцессСсылка.<Имя>"|"ЗадачаСсылка.<Имя>",
+value:"<uuid>"},fields}`; `mark_deleted`/`delete` — `{target,reference}`.
+`fields` — непустой объект; неизвестное, стандартное защищённое или
+неподдержанное поле отклоняет весь запрос (`400`/`403`), частичного
+пропуска нет.
+
+**Поля.** Разрешены `Наименование` (стандартное или собственное — что
+фактически есть в метаданных), `Дата` только на create и собственные
+реквизиты простого типа: строка, число, булево, дата, точная существующая
+ссылка. Составной ссылочный реквизит принимается только если **все**
+фактические варианты типа являются поддерживаемыми точными ссылками;
+перечисление, смешанный/непредставимый составной тип, хранилище, двоичные
+данные, `УникальныйИдентификатор` и табличные части отклоняются целиком.
+Ссылка передаётся парой `{type,value}`: `type` — точный тег варианта,
+`value` — канонический непустой UUID существующего объекта; проверяются
+тип, право чтения и существование (на apply — повторно, отсутствие даёт
+`409 conflict`). Стандартная `ТочкаМаршрута` задачи — специальная
+route-point ссылка (HBK 8.3.27.2214 object715): в `state`/результате она
+кодируется `{type:"ТочкаМаршрутаБизнесПроцессаСсылка.<ИмяБП>",
+value:"<имя точки>"}`, а не UUID; в `fields` route point не принимается.
+Число принимается JSON-числом или канонической десятичной строкой и
+сохраняется как каноническая строка. Дата — каноническая строка
+по квалификаторам метаданных (`YYYY-MM-DD` или `YYYY-MM-DDTHH:MM:SS`).
+
+**Адресация задачи.** `РеквизитыАдресации` (HBK 8.3.27.2214, object 1513)
+принимаются как отдельная коллекция полей (`Исполнитель`,
+`РольИсполнителя`, `ОсновнойОбъектАдресации`,
+`ДополнительныйОбъектАдресации` — по фактическим метаданным цели), на
+create и update. Значения адресации — точные существующие ссылки; для
+`ОсновнойОбъектАдресации`/`ДополнительныйОбъектАдресации` тип
+`Characteristic.ОбъектыАдресацииЗадач` раскрывается в фактические
+варианты. Присваивание адресации — обычная запись: штатный `ПередЗаписью`
+задачи может создать/обновить группу исполнителей задач; сервис этот
+hook не вызывает вручную, не обходит и не обещает отсутствия его эффектов.
+
+**Create.** Штатный `СоздатьБизнесПроцесс()` или `СоздатьЗадачу()`; номер
+назначает платформа (`Автонумерация`), сервис его не присваивает. `Дата`
+и доступное `Наименование` передаются подготовленными; `Наименование`
+непустое. До записи стандартные флаги/связи не присваиваются; после одной
+`Записать()` объект перечитывается, проверяются запрошенные поля и
+фактическое начальное состояние: `Стартован=false`, `Завершен=false`,
+`ВедущаяЗадача=null` для бизнес-процесса; `Выполнена=false`,
+`БизнесПроцесс=null`, `ТочкаМаршрута=null` для задачи; `ПометкаУдаления=false`;
+при `Автонумерация=true` номер непустой. `postconditions` create —
+`{exists,standardState,numberAuto}`. `Номер` в `state`/результате —
+типизированная пара `{kind:"string"|"number",value:"..."}`: строковый номер
+сохраняется как фактическая строка (включая пробелы), числовой — в
+канонической десятичной записи; тип различается. При `Автонумерация=true`
+пустой/пробельный строковый номер и числовой `0` считаются незаполненными;
+сервис номер не присваивает.
+
+**Update.** Принимаются `Наименование`, собственные скалярные/ссылочные
+реквизиты и адресация. `Дата`, `Номер`, `ПометкаУдаления`, стандартные
+флаги/связи и `ВерсияДанных` не присваиваются. Сохранённый precondition
+содержит точную ссылку, `Версию` (`ВерсияДанных` только читается),
+фактические `Номер` (`{kind,value}`), `Дата`, `ПометкаУдаления`,
+стандартные флаги/связи и значения запрошенных полей. Apply сверяет
+версию и весь снимок, затем
+пишет только `fields`; после записи проверяются точные значения полей и
+сохранность стандартного состояния. `postconditions` update —
+`{referenceUnchanged,standardStatePreserved,fieldsExact}`.
+
+**Mark.** Один штатный `УстановитьПометкуУдаления(Истина)` (один аргумент;
+HBK 8.3.27.2214), без второго аргумента, без снятия пометки и без
+сервисного каскада. Стандартные флаги/связи, номер и дата сохраняются и
+сверяются. Пометка задачи, связанной с бизнес-процессом, может запустить
+логику процесса в hook; сервис её не обходит и не обещает отсутствия
+эффектов. `postconditions` mark —
+`{referenceUnchanged,standardStatePreserved,mark}`.
+
+**Delete.** Один штатный `Объект.Удалить()` по точной ссылке; пометка не
+требуется и не снимается. Сервис не выполняет каскад, не проверяет
+входящие ссылки/связанные задачи/предопределённость и не обещает
+ссылочной целостности; платформа и hooks могут отказать или иметь
+эффекты. `postconditions` delete — `{exists:false}`.
+
+**План, CAS, архив и terminal.** Формат `workflow-object-v1` — один
+дискриминированный формат обоих семейств: `format`, `mode`,
+`valueEncoding`, `target`, `family`, `operation`, `attributeKinds`,
+`precondition`, `changes`, `postconditions`. `family` —
+`business-process`/`task`, выводится из точного target; `attributeKinds` —
+карта имя→`string|number|boolean|date|reference`. Сохранённые план и
+результат читаются metadata-free: точный target/семейство/тег ссылки,
+strict shape, канонические UUID (nil отклоняется), значения по сохранённым
+видам, `postconditions` строго по операции, хеш результата. Terminal GET и
+точный повтор не требуют живой схемы; `status`/`audit` — обычные.
+
+**Допуск, режимы и разделение.** Требуются административный допуск,
+права `Добавление/Изменение/Удаление` и `Чтение` цели, управляемый режим
+блокировки (глобальный и `РежимУправленияБлокировкойДанных` цели —
+`Управляемый`), отсутствие активного разделения по общему правилу.
+`create` блокирует всю точную таблицу семейства, `update`/`mark`/`delete` —
+точную строку. Строка `lock` в `info.directHttp.workflowObjects` —
+статический descriptor, не runtime-проба.
+
+**Обычные hooks и границы.** Сервис не вызывает `Старт()`,
+`Выполнить()`, маршрутизацию, `Заполнить()`, `ПроверитьЗаполнение()`,
+не включает режим загрузки обмена и не обходит hooks. Hooks могут иметь
+собственные эффекты, включая группу исполнителей задачи и связанную
+логику процесса; state-postconditions проверяют обещанное состояние цели,
+но не обещают отката нетранзакционных эффектов hook. Метаданные не
+подменяют проверки заполнения и обработчики платформы.
+
+**Схема (read-only GET).** `GET /v1/metadata/description/?metadataName=
+БизнесПроцесс.<Имя>|Задача.<Имя>` публикует `referenceType`, `family`,
+`standardAttributes`, `attributes`, `addressingAttributes`,
+`tabularSections` и блок `workflow` с `createFields`, `updateFields`,
+`addressingFields`, `attributeKinds`, `referenceTags`,
+`unsupportedFields`, `fieldRule`, `compositeRule`, `numberRule`,
+`dateRule`, `markRule`, `deleteRule`, `hooks`. Точная строка hooks в
+descriptor: `ordinary-object-hooks-active;task-addressing-may-create-or-update-executor-group;marking-linked-task-may-run-process-logic;no-rollback-promise-for-non-transactional-effects`. Это описание схемы, а не
+разрешение записи; значения, группы и объекты не читаются. Список
+`GET /v1/metadata/objects/?class=БизнесПроцесс|Задача` перечисляет
+фактические объекты текущей ИБ.
+
+**Граница проверки.** На локальном кандидате в тестовой ИБ `8.3.27.2214`
+проверены две независимые цели — бизнес-процесс и задача: установка, create preview без
+записи, create + replay, update, stale `409` failed/mutation `none`,
+system-flag `400`, mark и direct delete без unmark, status/audit и
+exact-UUID чтение. У процесса child tasks до mark/delete — `0`; задача
+не выполнена, не принята и не связана с процессом. Штатный
+`ПередЗаписью` задачи создал ровно одну опорную группу с пустой default
+tuple; группа сохранена после удаления задачи, вручную не создавалась и
+не удалялась. Два наблюдаемых регистра обмена не изменились; физические
+`.Изменения` трёх объектов после прогона не читались. Это не гарантия для
+всех таблиц и внешних эффектов. `nativeStatus` остаётся статическим
+`not-verified;source-before-native`, не runtime-пробой. Полная матрица отказов,
+повторная пометка `409`, update `Наименование`/адресации, automatic/mixed и
+конкурентная запись не проверялись.
+
+### 5.20. Сводная матрица прямого HTTP
+
+Таблица — сводка по реализации; точные формы, примеры и ограничения семьи —
+в §5.4–5.19. `descriptorVersion` не передаётся клиентом, кроме явного opt-in
+`2` для шести каталожных видов; отсутствие поля означает `1`, явная `1`
+отклоняется. Сохранённые версия/план/result определяют apply, status и точный
+повтор, а не текущая схема цели. Терминальный GET metadata-free. Точный
+терминальный повтор metadata-free для `object.create`, `constant.set`,
+регистров, документов, ПВХ, счёта, вида расчёта, узла обмена, workflow и
+каталожных v2; legacy catalog v1 на точном повторе сохраняет текущий
+live-preflight допуска, цели и прав. Историческая квитанция `object.create`
+читается по сохранённым target/tag/hash.
+
+| `operationKind` | `descriptorVersion` | Семейство / формат плана | Результат | Режим блокировки |
+|---|---:|---|---|---|
+| `constant.set` | 1 | constant; строковый или `typed-v1` план | `{target,previousValue,value}` или `{target,valueEncoding,previousValue,value}` | только managed |
+| `catalog.element.create` | 1 | catalog v1 (`precondition/changes/postconditions`) | `{target,reference,state}` | только managed |
+| `catalog.element.update` / `mark_deleted` / `delete` | 1 | catalog v1 | `{target,reference,state}` / `{...,exists:false}` | только managed |
+| `catalog.group.update` / `mark_deleted` / `delete` | 1 | catalog v1 (группа) | `{target,reference,state}` / `{...,exists:false}` | только managed |
+| `catalog.row.add` / `update` / `delete` | 1 | catalog row (`mode`,`valueEncoding`,`precondition`,`changes`,`postconditions`) | `{target,reference,tabularSection,row...}` | только managed |
+| `catalog.element.*` / `catalog.group.*` (update/mark/delete) | 2 | catalog v2 | `{target,reference,state}` / `{...,exists:false}` | только managed; владелец — представимый ref |
+| `object.create` без `mode` | 1 | legacy catalog/ПВХ create | `{target,reference,objectKind}` | только managed |
+| `object.create` с `mode` | 1 | `object-create-metadata-v1`; `ordinary`/`load` | `{target,reference,objectKind}` | только managed |
+| `information_register.record.create/update/delete` | 1 | `information-register-record-v1` | `{target,key,record}` / `{target,key,exists:false}` | managed или auto существующей строки |
+| `information_register.set.append/replace` | 1 | `information-register-set-v1` | `{target,filter,count,records}` | managed или auto bounded selection |
+| `accumulation_register.set.append/replace` | 1 | `accumulation-register-set-v1` | `{target,registerKind,registrar,count,records}` | managed или auto bounded selection |
+| `accounting_register.set.append/replace` | 1 | `accounting-register-set-v1` | `{target,chartOfAccounts,correspondence,registrar,count,records}` | managed или auto bounded selection |
+| `document.create/update/mark_deleted/delete` | 1 | `document-v1` | `{target,reference,operation,requested,actual,computed}` | managed; auto — service row + exact row для update/mark/delete |
+| ПВХ `object.create`; `object.update`/`mark_deleted`/`delete` | 1 | create — legacy; остальные — `characteristic-type-v1` | create — `{target,reference,objectKind}`; остальные — `{target,reference,state}` / `{...,exists:false}` | create — только managed; остальные managed/auto |
+| Счёт `object.create`; `object.update`/`mark_deleted`/`delete` | 1 | `account-v1` | `{target,reference,state}` / `{...,exists:false}` | create/delete только managed; update/mark managed/auto |
+| Вид расчёта `object.create`; `object.update`/`mark_deleted`/`delete` | 1 | `calculation-type-v1` | `{target,reference,state}` / `{...,exists:false}` | create только managed; остальные managed/auto |
+| План обмена `object.create/update/mark_deleted/delete` | 1 | `exchange-node-v1` | `{target,reference,state}` / `{...,exists:false}` | только managed |
+| Бизнес-процесс/задача `object.create/update/mark_deleted/delete` | 1 | `workflow-object-v1` | `{target,reference,state}` / `{...,exists:false}` | только managed |
+
+`object.create` выбирает семейство по точному `target`: legacy справочник/
+ПВХ, metadata-режим, счёт, вид расчёта, узел обмена или workflow. Только эти
+семейства и только перечисленные виды входят в прямой HTTP; `info.operations`
+и `admission.operations` остаются совместимым сокращённым представлением, а
+расширенные виды объявляются в `info.directHttp` (§4).
+
+Новая мутация сверяет режим блокировки до записи preview и повторно в
+резервации до привязки ключа. Для managed-only строк автоматический/
+смешанный режим даёт fail-closed `403 operation_not_allowed` без preview и
+без binding; уже сохранённый pending не принимается. Неизвестный глобальный
+режим блокировки не подменяется автоматической веткой: новая мутация
+отклоняется, а служебные блокировки завершаются fail closed. Status и
+терминальное чтение не зависят от текущей бизнес-цели и режима её финала.
+Разделение данных: допускается только отсутствие участия; в managed
+разрешено статическое отключение литеральной `Ложью` и константой `Ложь` с
+удержанием и повторной проверкой; в automatic/mixed любое условное
+отключение (литеральная `Ложь` или константа) отклоняется; неизвестное,
+нечитаемое или активное условие — отказ.
+
+Лимиты: тело запроса 262 144 байта; ответ 1 048 576 байт; строка 65 536
+символов; `maxParameters=64` не является универсальным и не применяется к
+metadata-create; до 100 записей одной наборной операции; preview TTL 300 с;
+аренда применения 600 с; хранение операции не менее 86 400 с. Это wire/data-
+предохранители, а не ресурсные квоты публикации; `maxOperations=100` — предел
+списка, не batch-режим.
 
 ## 6. Конверты и ошибки
+
 
 | Где | Успех | Ошибка |
 |---|---|---|
@@ -1905,12 +3242,19 @@ UUID. Metadata-успех correlation не возвращает, ошибка в
 2. **Apply.** `POST /v1/operations/apply/` с `schemaVersion:1`, `operationId`,
    `previewToken`, `idempotencyKey`. `operationKind`/`parameters`/`target` не
    передаются: используется сохранённый план и его `descriptorVersion`.
-   Для `constant.set` и каталожных операций v2 схема и права цели новой
-   мутации проверяются в транзакции резервации после token/key/TTL и до
-   привязки ключа. Для типизированной константы ссылки и `expectedValue`
+   Для `constant.set` и `object.create` до резервации проверяется служебный
+   доступ (он не зависит от живой схемы и обязателен также для терминального
+   точного повтора); allowlist, живая цель, схема и права новой мутации
+   проверяются в транзакции резервации после token/key/TTL и до
+   привязки ключа; серверное время
+   перечитывается непосредственно перед привязкой, поэтому истёкший за время
+   prebinding preview становится `expired` без binding. Для типизированной
+   константы ссылки и `expectedValue`
    проверяются на preview и в финале (§5.4); для v2 в финальной транзакции
-   повторяются допуск, права и CAS (§5.8). Для остальных операций проверка
-   допуска и прав цели на входе apply происходит до резервации. Для
+   повторяются допуск, права и CAS (§5.8). Для legacy catalog v1
+   (элемент, группа, строки) проверка допуска и прав цели на входе apply
+   происходит до резервации; остальные native-only виды проверяют допуск,
+   живую цель и права новой мутации в резервации (см. ниже). Для
    `catalog.row.*` до резервации проверяются только допуск и права цели;
    `ВерсияДанных`, digest и selector читаются в финальной транзакции, поэтому
    CAS-конфликт сохраняется как `failed`/`409`, а не как отказ резервации.
@@ -1936,10 +3280,10 @@ UUID. Metadata-успех correlation не возвращает, ошибка в
    расхождение до записи — terminal
    `failed/409`, после неё — `failed/500 apply_failed` только при
    подтверждённом rollback; иначе сохраняется `unknown`/`outcome_unknown`.
-   Точный
-   повтор терминального исхода для константы и каталожных операций v2 не
-   перечитывает живую схему цели (§5.4, §5.8); для записей регистра
-   сохранённый результат тоже читается без живой схемы (§5.10).
+   Точный повтор терминального исхода не перечитывает живую схему цели для
+   `object.create`, `constant.set`, регистров, документов, ПВХ, счёта, вида
+   расчёта, узла обмена, workflow и каталожных v2 (§5.4, §5.8–5.19);
+   legacy catalog v1 сохраняет live-preflight допуска, цели и прав.
    Apply не повторяется автоматически; точный
    повтор с теми же ID/токеном/ключом не создаёт второй мутации и для
    терминального исхода возвращает `deduplicated:true`. Повтор в `in_progress`
@@ -1973,9 +3317,7 @@ apply-запросе (там же `previewToken`). Бизнес-значения
 GET по известному `operationId` до терминального статуса. Новый preview не
 создавайте, пока не подтверждены `failed`/`expired`; для `applied` он не нужен,
 для `unknown` — только после независимой проверки оператором. Автоматической
-очистки записей в срезе нет; не удаляйте их для восстановления. Прямой HTTP не
-имеет клиентского предохранителя `WRITE_MCP_FOR_1C_ENABLE_APPLY` — он относится
-только к `write-mcp`; серверный admission обязателен всегда. Операции и
+очистки записей в срезе нет; не удаляйте их для восстановления. У прямого HTTP нет отдельного клиентского переключателя apply; серверный допуск обязателен. Операции и
 точные формы см. в разделах об отдельных операциях этого справочника.
 
 ## 8. Ограничения и риски
@@ -1994,7 +3336,7 @@ GET по известному `operationId` до терминального ст
 - **Строки ТЧ: границы проверки.** На предыдущем CFE подтверждён один
   прямой HTTP-цикл добавления, изменения и удаления строки: preview, точный
   повтор, отказ 409 при устаревшем плане, статус/аудит и независимое чтение.
-  На текущем CFE подтверждено добавление двух строк `бит_СтатьиОборотов` в
+  На другой проверенной сборке подтверждено добавление двух строк `бит_СтатьиОборотов` в
   новый договор с независимой сверкой; изменение, удаление и повтор добавления
   в этом прогоне не выполнены. Срез
   поддерживает только реквизиты ТЧ, представимые typed-v1, и не является
@@ -2003,15 +3345,32 @@ GET по известному `operationId` до терминального ст
   отклоняется. Конкурентный писатель, не соблюдающий блокировку, не исключён;
   остаточный риск принимает оператор. Номер строки — позиция на момент
   preview, а не постоянный идентификатор.
-- **Документы без проведения: граница evidence.** Срез
+- **План видов характеристик: native evidence.** Срез
+  `object.update`/`mark_deleted`/`delete` (§5.15) и `object.create` для ПВХ
+  нативно подтверждены на dev-кандидате: create/replay, rename, stale conflict,
+  mark, direct delete, полное независимое чтение описания типа,
+  `Предопределенный=false`, preview без записи, status/аудит и структурные
+  отказы. `ТипЗначения` проверяется на exact membership в `Мета.Тип`, но
+  создаётся legacy defaults без наследования квалификаторов; ограничения
+  метаданных публикуются отдельно в `valueType`, update запрещает смену типа,
+  CAS сравнивает полное описание типа, пометка и удаление используют штатные
+  методы. Не проверены другие ПВХ, квалификаторы примитивных типов в native,
+  отдельный неполноправный сеанс, конкурентный писатель, RLS и другие
+  конфигурации/СУБД. Непредставимая форма описания
+  типа даёт явный отказ; это не доказательство поведения записи.
+- **Документы: граница evidence.** Срез
   `document.create`/`update`/`mark_deleted`/`delete` (§5.12) нативно
-  проверен на одной тестовой ИБ `8.3.27.2214`: прямым HTTP выполнены create
+  проверен на одной dev File-ИБ `8.3.27.2214`: прямым HTTP выполнены create
   и точный replay, update количества и шапки, append, update только шапки,
   replace и stale conflict; итоговая запись оставлена непроведённой и
   непомеченной, независимое чтение совпало по ссылке, дате/номеру, флагам и
-  составу строк. Нативно не проверены `mark_deleted`/`delete`, empty replace
-  (`rows:[]`), несколько ТЧ одной операцией, другие документы/БД и
-  конкурентность. Поддержаны только шапка и колонки ТЧ, представимые
+  составу строк. Отдельный прогон подтвердил `mark_deleted`/`delete` новой
+  непроведённой депозитной заявки. Изменение **проведённого** документа
+  нативно не проверялось: контракт допускает его как ordinary-запись с
+  сохранением флага, но не как проведение/отмену или гарантию учётной
+  согласованности. Empty replace (`rows:[]`), несколько ТЧ
+  одной операцией, другие документы/БД и конкурентность не проверялись.
+  Поддержаны только шапка и колонки ТЧ, представимые
   typed-v1; иная фактическая форма — отказ, а не частичная проверка.
   Preview показывает полные ожидаемые строки запрошенных ТЧ; желаемые
   значения переданных колонок проверяются, а непереданных/вычисляемых —
@@ -2027,7 +3386,8 @@ GET по известному `operationId` до терминального ст
   `unknown`/`outcome_unknown`. Блокировки не исключают писателя, не
   соблюдающего ту же блокировку, и не дают универсальной gap-гарантии.
 - **Записи регистров сведений: граница evidence.** Проверенный срез —
-  создание и изменение по полному ключу дневного регистра (§5.10).
+  создание, изменение и удаление по полному ключу дневного
+  регистра (§5.10).
   Поддержаны независимые непериодические и периодические
   (`Секунда`/`День`/`Месяц`/`Квартал`/`Год`) регистры;
   подчинённые регистратору, `Позиция регистратора`, непериодические без
@@ -2059,7 +3419,7 @@ GET по известному `operationId` до терминального ст
   операция отклоняется.
 - **Набор регистра сведений: граница evidence.** Нативно проверено
   добавление и замещение в ограниченных отборах одного дневного регистра
-  на тестовой ИБ (§5.11). Срез поддерживает только независимый регистр с
+  на File-ИБ (§5.11). Срез поддерживает только независимый регистр с
   непустым основным отбором, до 100 строк области и типы, представимые
   typed-v1; подчинённые регистратору, `Позиция регистратора` и цели без
   основного отбора не адресуются. В файловом варианте автоматическая
@@ -2081,11 +3441,28 @@ GET по известному `operationId` до терминального ст
   объявляет откат. Публичные helper-ы БСП для разницы набора не
   используются: они не дают ограниченного состава, CAS и точного
   результата.
-- **Схема не право.** Metadata GET не разрешает запись и не перечисляет
-  изменяемые поля; лимит ответа 1 MiB — форма, не квота платформы.
+- **Движения регистра накопления: граница evidence.** Срез
+  `accumulation_register.set.append`/`replace` (§5.13) в текущем изменении
+  проверен статически и одним нативным циклом оборотного регистра на
+  dev File-ИБ `8.3.27.2214` (локальный кандидат, §5.13). Поддержаны точный
+  регистр накопления, точная ссылка документа-регистратора, обязательный
+  полный `expectedRecords` с фактическими `НомерСтроки`, полный набор
+  измерений/ресурсов/реквизитов и явный `ВидДвижения` для остатков;
+  `НомерСтроки` не принимается и не является стабильной identity при
+  замещении. В `Автоматическом` клиент-серверном режиме финальное
+  CAS-чтение ограничено и не доказывает gap/area lock; фантомная вставка
+  между CAS и `Записать(Истина)` остаётся риском оператора. Остатки, RLS
+  в ограниченном сеансе, другие регистры, другие СУБД и конкурентность
+  нативно не подтверждены. Обработчики и подписки активны; если они меняют ожидаемую
+  область или флаги регистратора, операция отклоняется. Документ не
+  пишется, не помечается и не проводится; это не отменяет побочных
+  эффектов обычной записи набора.
+- **Схема не право.** Metadata GET не разрешает запись; подсказки схемы о
+  полях не учитывают права и состояние конкретной цели. Лимит ответа 1 MiB —
+  предел формата, не квота платформы.
   `platformVersion`/`compatibilityMode` — диагностика, не доказательство
   совместимости с целевой ИБ.
-- **Граница нативной проверки типизации.** На тестовой ИБ не нашлось констант
+- **Граница нативной проверки типизации.** На demo-ИБ не нашлось констант
   со ссылками на документы или ПВХ. Для составной константы `Булево|Строка`
   проверен выбор допустимого варианта на preview, но не запись. Недоступный
   по указанному типу UUID отклонён на preview; потеря доступности ссылки
@@ -2095,5 +3472,5 @@ GET по известному `operationId` до терминального ст
 ## 9. Ссылки
 
 - [Руководство для разработчика 1С](1C-DEVELOPER-GUIDE.md).
-- [Договоры из PHP](PHP-CLIENT-GUIDE.md) и [договоры из Python](PYTHON-CLIENT-GUIDE.md).
+- Практические сценарии: [1С](1C-DEVELOPER-GUIDE.md#другие-формы-preview), [PHP](PHP-CLIENT-GUIDE.md#4-другие-операции-с-тем-же-клиентом) и [Python](PYTHON-CLIENT-GUIDE.md#4-другие-операции-с-тем-же-клиентом).
 - [Описание поставки](../README.md).
