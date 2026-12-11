@@ -406,6 +406,10 @@ func previewMatchesRequest(payload any, request PreviewRequest) bool {
 	if !ok || plan["target"] != request.Target {
 		return false
 	}
+	if request.OperationKind == OperationDocumentPost {
+		return (request.CorrelationID == "" || object["correlationId"] == request.CorrelationID) &&
+			referencesMatch(plan["reference"], request.Reference)
+	}
 	changes, ok := plan["changes"].(map[string]any)
 	if !ok {
 		return false

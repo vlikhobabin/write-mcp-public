@@ -24,6 +24,7 @@ const (
 var rowSelector = directFields{"rowNumber": "one-based", "match": "and-unique-at-position"}
 
 var directFieldRules = map[string]directFields{
+	"documentPost": {"mode": "ordinary", "previewRequired": true},
 	"constantSet": {
 		"targetRule":         "exact-root-metadata-name",
 		"targetPattern":      "Константа.<Имя>",

@@ -12,6 +12,9 @@ func sanitizeResult(operationKind string, version int, raw any) (map[string]any,
 	if !ok {
 		return nil, invalidEnvelope()
 	}
+	if operationKind == OperationDocumentPost {
+		return sanitizeDocumentPostResult(target, object)
+	}
 	if documentOperation(operationKind) != "" {
 		return sanitizeDocumentResult(operationKind, target, object)
 	}

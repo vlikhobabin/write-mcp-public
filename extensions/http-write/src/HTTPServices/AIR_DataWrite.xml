@@ -218,6 +218,59 @@
 					</Method>
 				</ChildObjects>
 			</URLTemplate>
+			<URLTemplate uuid="3002393e-7862-4c63-8be8-00adb17fc52e">
+				<Properties>
+					<Name>DocumentEdit</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Документ для редактирования</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Снимок точного документа для ordinary document.update без записи.</Comment>
+					<Template>/v1/edit/document/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="7ae4cc17-4425-45eb-9a9d-b18cc7c86ddb">
+						<Properties>
+							<Name>GET</Name>
+							<Synonym>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>GET</v8:content>
+								</v8:item>
+							</Synonym>
+							<Comment/>
+							<HTTPMethod>GET</HTTPMethod>
+							<Handler>ДокументДляРедактирования</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
+			<URLTemplate uuid="9406b74e-41f0-4772-ae09-4e8ebb26809c">
+				<Properties>
+					<Name>CatalogElementEdit</Name>
+					<Synonym>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Элемент справочника для редактирования</v8:content>
+						</v8:item>
+					</Synonym>
+					<Comment>Снимок точного элемента справочника без записи.</Comment>
+					<Template>/v1/edit/catalog-element/</Template>
+				</Properties>
+				<ChildObjects>
+					<Method uuid="c8308ef8-a515-4c62-aaed-f331f542861f">
+						<Properties>
+							<Name>GET</Name>
+							<Synonym/>
+							<Comment/>
+							<HTTPMethod>GET</HTTPMethod>
+							<Handler>ЭлементДляРедактирования</Handler>
+						</Properties>
+					</Method>
+				</ChildObjects>
+			</URLTemplate>
 		</ChildObjects>
 	</HTTPService>
 </MetaDataObject>

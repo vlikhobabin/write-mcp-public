@@ -209,11 +209,21 @@
 			И AIR_WriteCore.ЭтоСтрокаПланаРегистра(Plan) Тогда
 			Возврат Истина;
 		КонецЕсли;
+		Если AIR_WriteCore.СтрокиСовпадаютТочно(OperationKind, "catalog.element.edit")
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаДокумента(Plan, Истина) Тогда
+			Возврат Истина;
+		КонецЕсли;
 		Если AIR_WriteCore.ЭтоОперацияДокумента(OperationKind)
 			И DescriptorVersion = 1
 			И AIR_WriteCore.ЭтоСтрокаПланаДокумента(Plan) Тогда
 			// document-v1: подтверждённый rollback с именованным отказом
 			// прав/допуска не подменяется общим apply_failed 500.
+			Возврат Истина;
+		КонецЕсли;
+		Если AIR_WriteCore.СтрокиСовпадаютТочно(OperationKind, "document.post")
+			И DescriptorVersion = 1
+			И AIR_WriteCore.ЭтоСтрокаПланаПроведенияДокумента(Plan) Тогда
 			Возврат Истина;
 		КонецЕсли;
 		Если AIR_WriteCore.ЭтоОперацияПВХ(OperationKind)

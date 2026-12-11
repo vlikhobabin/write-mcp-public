@@ -1,14 +1,16 @@
 ﻿////////////////////////////////////////////////////////////////////////////////
 // Модуль HTTP-сервиса AIR_DataWrite расширения AIDataWrite.
 //
-// Маршруты 0.4.0:
+// Маршруты 0.5.0:
 //   GET  /hs/ai-data-write/ping/ - доступность;
 //   GET  /hs/ai-data-write/info/ - сборка, endpoints, admission и лимиты;
 //   POST /hs/ai-data-write/v1/operations/preview/ - допуск и preview;
 //   POST /hs/ai-data-write/v1/operations/apply/ - применение сохранённого плана;
 //   GET  /hs/ai-data-write/v1/operations/{operationId}/ - статус и аудит;
 //   GET  /hs/ai-data-write/v1/metadata/objects/ - список объектов класса;
-//   GET  /hs/ai-data-write/v1/metadata/description/ - описание объекта.
+//   GET  /hs/ai-data-write/v1/metadata/description/ - описание объекта;
+//   GET  /hs/ai-data-write/v1/edit/document/ - снимок точной цели document.update;
+//   GET  /hs/ai-data-write/v1/edit/catalog-element/ - снимок точной цели catalog.element.edit.
 //
 // Инварианты:
 //   * допуск - фактическая полноправность текущего HTTP-сеанса по БСП;
@@ -75,6 +77,10 @@
 		КонечныеТочкиМетаданных.Добавить(НоваяКонечнаяТочка("GET", "/v1/metadata/objects/", "Metadata objects of a class"));
 		КонечныеТочкиМетаданных.Добавить(НоваяКонечнаяТочка("GET", "/v1/metadata/description/", "Metadata object description"));
 		Данные.Вставить("metadataEndpoints", КонечныеТочкиМетаданных);
+		Данные.Вставить("documentEditEndpoint", НоваяКонечнаяТочка(
+			"GET", "/v1/edit/document/", "Exact document edit snapshot"));
+		Данные.Вставить("catalogElementEditEndpoint", НоваяКонечнаяТочка(
+			"GET", "/v1/edit/catalog-element/", "Exact catalog element edit snapshot"));
 
 		// Отдельный верхнеуровневый descriptor прямого HTTP: он объявляет
 		// типизированные значения и структурное правило цели constant.set.
@@ -293,6 +299,38 @@
 				Информация,
 				"",
 				Корреляция);
+		КонецЕсли;
+		Возврат ОтветОшибкиV1(Ошибка.code, Ошибка.message, Корреляция);
+	КонецПопытки;
+
+КонецФункции
+
+Функция ДокументДляРедактирования(Запрос) Экспорт
+
+	Возврат СнимокДляРедактирования(Запрос, Ложь);
+
+КонецФункции
+
+Функция ЭлементДляРедактирования(Запрос) Экспорт
+
+	Возврат СнимокДляРедактирования(Запрос, Истина);
+
+КонецФункции
+
+Функция СнимокДляРедактирования(Запрос, ЭтоЭлемент)
+
+	Корреляция = "";
+	Попытка
+		Корреляция = AIR_WriteCore.КорреляцияИзЗапроса(Запрос);
+		AIR_WriteAdmission.ПроверитьДопуск();
+		Данные = ?(ЭтоЭлемент,
+			AIR_WriteCore.ПрочитатьЭлементДляРедактирования(Запрос.ПараметрыЗапроса),
+			AIR_WriteCore.ПрочитатьДокументДляРедактирования(Запрос.ПараметрыЗапроса));
+		Возврат ОтветJSON(200, Данные);
+	Исключение
+		Ошибка = AIR_WriteCore.ПараметрыОшибки(ИнформацияОбОшибке());
+		Если Корреляция = "" Тогда
+			Корреляция = Строка(Новый УникальныйИдентификатор);
 		КонецЕсли;
 		Возврат ОтветОшибкиV1(Ошибка.code, Ошибка.message, Корреляция);
 	КонецПопытки;

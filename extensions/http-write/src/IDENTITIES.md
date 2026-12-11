@@ -1,4 +1,4 @@
-# Идентичности `AIDataWrite` 0.4.0
+# Идентичности `AIDataWrite` 0.5.0
 
 UUID зафиксированы при создании каркаса и не должны переиспользоваться или
 меняться без отдельного решения. Это собственные идентичности, не взятые из
@@ -19,6 +19,10 @@ UUID зафиксированы при создании каркаса и не �
 | Method `Ping.GET` | `a11d6059-0964-4a98-8955-718a3bd9546c` |
 | URLTemplate `ServiceInfo` | `c440fbc1-37be-4e59-9edc-9f05030b2393` |
 | Method `ServiceInfo.GET` | `9f6c138c-8903-4e06-9553-12f1703298b3` |
+| URLTemplate `DocumentEdit` | `3002393e-7862-4c63-8be8-00adb17fc52e` |
+| Method `DocumentEdit.GET` | `7ae4cc17-4425-45eb-9a9d-b18cc7c86ddb` |
+| URLTemplate `CatalogElementEdit` | `9406b74e-41f0-4772-ae09-4e8ebb26809c` |
+| Method `CatalogElementEdit.GET` | `c8308ef8-a515-4c62-aaed-f331f542861f` |
 | CommonModule `AIR_WriteCore` | `649011ea-dbfd-45ca-a356-053d69f56214` |
 | CommonModule `AIR_WriteAdmission` | `82d75c74-c686-41bd-bb8c-129bf3681acc` |
 | CommonModule `AIR_WriteMetadata` | `4aa280fc-2ed4-4b67-ba84-ac4ef8a45eb9` |

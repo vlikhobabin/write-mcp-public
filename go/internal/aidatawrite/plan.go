@@ -8,6 +8,9 @@ func sanitizePlan(operationKind string, version int, plan map[string]any) (map[s
 	if IsMovementOperation(operationKind) {
 		return sanitizeMovementPlan(operationKind, plan)
 	}
+	if operationKind == OperationDocumentPost {
+		return sanitizeDocumentPostPlan(plan)
+	}
 	if documentOperation(operationKind) != "" {
 		return sanitizeDocumentPlan(operationKind, plan)
 	}

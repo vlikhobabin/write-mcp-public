@@ -1,4 +1,4 @@
-# AIDataWrite 0.4.0 и Write MCP для 1С
+# AIDataWrite 0.5.0 и Write MCP для 1С
 
 **Предварительная поставка, не для production.** `AIDataWrite` — расширение
 1С:Предприятия. Оно готовит план без записи, применяет подтверждённое
@@ -33,11 +33,11 @@ Word-копии: [1С](docs/1c-developer-guide-ru.docx),
 
 ## Сборка и проверка
 
-- [Релиз v0.4.0](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.4.0): `AIDataWrite.cfe`,
+- [Релиз v0.5.0](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.5.0): `AIDataWrite.cfe`,
   `write-mcp-for-1c-linux-amd64`, `write-mcp-for-1c-windows-amd64.exe`,
   `SHA256SUMS`. На Linux для полного комплекта выполните `sha256sum -c SHA256SUMS`;
   если скачали только нужные файлы, сверьте их хеши со своими строками.
-- SHA-256 `AIDataWrite.cfe`: `621fbcf235292df364271e1dfaacf1f09960e1409ad43503f438da3e5acc30dd`.
+- SHA-256 `AIDataWrite.cfe`: `f3aca74d8d32996b6192fec368f8511a8c4cf8b37e7486aac070239b09773223`.
 - В дереве — [Designer XML/BSL](extensions/http-write/src), [Go-модуль](go),
   Markdown и Word. Собранные файлы находятся только в релизе.
 

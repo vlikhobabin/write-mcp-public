@@ -12,13 +12,15 @@ const (
 	OperationDocumentUpdate      = "document.update"
 	OperationDocumentMarkDeleted = "document.mark_deleted"
 	OperationDocumentDelete      = "document.delete"
+	OperationDocumentPost        = "document.post"
 	DocumentFormat               = "document-v1"
+	DocumentPostFormat           = "document-post-v1"
 	documentPrefix               = "Документ."
 )
 
 func documentOperation(kind string) string {
 	switch kind {
-	case OperationDocumentCreate, OperationDocumentUpdate, OperationDocumentMarkDeleted, OperationDocumentDelete:
+	case OperationDocumentCreate, OperationDocumentUpdate, OperationDocumentMarkDeleted, OperationDocumentDelete, OperationDocumentPost:
 		return strings.TrimPrefix(kind, "document.")
 	}
 	return ""
@@ -28,6 +30,36 @@ func ValidDocumentTarget(target string) bool { return qualifiedTarget(target, do
 
 func documentRefType(target string) string {
 	return "ДокументСсылка." + strings.TrimPrefix(target, documentPrefix)
+}
+
+// Posting has no editable-field projection or movement prediction. Its plan
+// exposes only the identity and the state used to guard the saved preview.
+func sanitizeDocumentPostPlan(plan map[string]any) (map[string]any, *LocalError) {
+	target, _ := stringField(plan, "target")
+	pre, p := objectField(plan, "precondition")
+	post, s := objectField(plan, "postconditions")
+	_, posted := pre["posted"].(bool)
+	if !exactKeys(plan, "format", "mode", "target", "reference", "precondition", "postconditions") ||
+		plan["format"] != DocumentPostFormat || plan["mode"] != "ordinary" ||
+		!validDocumentPostReference(plan["reference"], target) ||
+		!p || !exactKeys(pre, "version", "posted") || !validDocumentVersion(pre["version"]) || !posted ||
+		!s || !exactFlag(post, "posted", true) {
+		return nil, invalidEnvelope()
+	}
+	return plan, nil
+}
+
+func sanitizeDocumentPostResult(target string, result map[string]any) (map[string]any, *LocalError) {
+	if !exactKeys(result, "target", "reference", "posted") ||
+		!validDocumentPostReference(result["reference"], target) || !sanitizeExactBool(result, "posted", true) {
+		return nil, invalidEnvelope()
+	}
+	return result, nil
+}
+
+func validDocumentPostReference(raw any, target string) bool {
+	return ValidDocumentTarget(target) && validWireReference(raw, documentRefType(target), false) &&
+		raw.(map[string]any)["value"] != "00000000-0000-0000-0000-000000000000"
 }
 
 func documentParameters(req PreviewRequest) (map[string]any, *LocalError) {
@@ -50,6 +82,12 @@ func documentParameters(req PreviewRequest) (map[string]any, *LocalError) {
 			return nil, invalidArgument("An exact nonempty document reference is required.")
 		}
 		params["reference"] = ref
+	}
+	if operation == "post" {
+		if in.Fields != nil || in.TabularSections != nil {
+			return nil, invalidArgument("document.post does not accept fields or tabularSections.")
+		}
+		return params, nil
 	}
 	if operation == "mark_deleted" || operation == "delete" {
 		if in.Fields != nil || in.TabularSections != nil {

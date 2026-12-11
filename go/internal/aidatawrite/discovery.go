@@ -49,6 +49,7 @@ var directFamilies = map[string]directFamily{
 	"accumulationRegisterSets":   {"1", []string{"accumulation_register.set.append", "accumulation_register.set.replace"}, "accumulation-register-set-v1"},
 	"accountingRegisterSets":     {"1", []string{"accounting_register.set.append", "accounting_register.set.replace"}, "accounting-register-set-v1"},
 	"documents":                  {"1", []string{"document.create", "document.update", "document.mark_deleted", "document.delete"}, "document-v1"},
+	"documentPost":               {"1", []string{OperationDocumentPost}, DocumentPostFormat},
 	"characteristicTypes":        {"1", directObjectKinds, "characteristic-type-v1"},
 	"accounts":                   {"1", directObjectKinds, "account-v1"},
 	"calculationTypes":           {"1", directObjectKinds, "calculation-type-v1"},

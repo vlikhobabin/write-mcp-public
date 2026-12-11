@@ -388,6 +388,12 @@
 		// проверяются на preview, под резервацией и в финале.
 		Возврат AIR_WriteCore.ЦельНабораБухгалтерииДопущена(Target);
 	КонецЕсли;
+	Если AIR_WriteCore.СтрокиСовпадаютТочно(OperationKind, "catalog.element.edit") И DescriptorVersion = 1 Тогда
+		Возврат AIR_WriteCore.ЦельРедактированияЭлементаДопущена(Target);
+	КонецЕсли;
+	Если AIR_WriteCore.СтрокиСовпадаютТочно(OperationKind, "document.post") И DescriptorVersion = 1 Тогда
+		Возврат AIR_WriteCore.ЦельДокументаДопущена(Target);
+	КонецЕсли;
 	Если (OperationKind = "document.create"
 			ИЛИ OperationKind = "document.update"
 			ИЛИ OperationKind = "document.mark_deleted"
@@ -617,6 +623,19 @@
 			ВызватьИсключение AIR_WriteCore.ОшибкаСервиса(
 				"user_not_admitted",
 				"Нет прав на добавление и чтение документа.");
+		КонецЕсли;
+	ИначеЕсли Вид = "catalog.element.edit" Тогда
+		Если Не ПравоДоступа("Изменение", МетаЦели)
+			ИЛИ Не ПравоДоступа("Чтение", МетаЦели) Тогда
+			ВызватьИсключение AIR_WriteCore.ОшибкаСервиса(
+				"user_not_admitted", "Нет прав на изменение и чтение элемента.");
+		КонецЕсли;
+	ИначеЕсли Вид = "document.post" Тогда
+		Если Не ПравоДоступа("Чтение", МетаЦели)
+			ИЛИ Не ПравоДоступа("Изменение", МетаЦели)
+			ИЛИ Не ПравоДоступа("Проведение", МетаЦели) Тогда
+			ВызватьИсключение AIR_WriteCore.ОшибкаСервиса(
+				"user_not_admitted", "Нет прав на чтение, изменение и проведение документа.");
 		КонецЕсли;
 	ИначеЕсли Вид = "document.update"
 		ИЛИ Вид = "document.mark_deleted" Тогда

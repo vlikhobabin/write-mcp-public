@@ -22,6 +22,11 @@ func ordinaryWriteShapes() []writeShape {
 				return p
 			}, "Ordinary mode does not post or unpost a document. Update can preserve an existing posted flag; mark/delete are for unposted documents. Use exact metadata names, 1-based positions with expectedFields, and replace with rows:[] for explicit clearing."})
 	}
+	shapes = append(shapes, writeShape{aidatawrite.OperationDocumentPost, aidatawrite.DocumentPostFormat, "", "ordinary", 1,
+		aidatawrite.ValidDocumentTarget, func() map[string]any { return documentParametersSchema(aidatawrite.OperationDocumentPost) }, "Документ.Пример",
+		func(target string) map[string]any {
+			return map[string]any{"target": target, "mode": "ordinary", "reference": exampleReference("ДокументСсылка." + strings.TrimPrefix(target, "Документ."))}
+		}, "Posts or reposts one existing document by exact typed reference. Preview shows the document's version and posted flag, not predicted movements. Apply uses native posting and may run configuration handlers."})
 	for _, kind := range []string{aidatawrite.OperationInformationRecordCreate, aidatawrite.OperationInformationRecordUpdate, aidatawrite.OperationInformationRecordDelete,
 		aidatawrite.OperationInformationSetAppend, aidatawrite.OperationInformationSetReplace} {
 		isSet := strings.HasPrefix(kind, "information_register.set.")

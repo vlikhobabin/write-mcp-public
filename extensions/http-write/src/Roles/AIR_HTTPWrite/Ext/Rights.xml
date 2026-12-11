@@ -52,4 +52,18 @@
 			<value>true</value>
 		</right>
 	</object>
+	<object>
+		<name>HTTPService.AIR_DataWrite.URLTemplate.DocumentEdit.Method.GET</name>
+		<right>
+			<name>Use</name>
+			<value>true</value>
+		</right>
+	</object>
+	<object>
+		<name>HTTPService.AIR_DataWrite.URLTemplate.CatalogElementEdit.Method.GET</name>
+		<right>
+			<name>Use</name>
+			<value>true</value>
+		</right>
+	</object>
 </Rights>
