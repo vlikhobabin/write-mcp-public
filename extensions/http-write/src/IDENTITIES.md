@@ -1,4 +1,4 @@
-# Идентичности `AIDataWrite` 0.5.0
+# Идентичности `AIDataWrite` 0.6.0
 
 UUID зафиксированы при создании каркаса и не должны переиспользоваться или
 меняться без отдельного решения. Это собственные идентичности, не взятые из
@@ -27,6 +27,7 @@ UUID зафиксированы при создании каркаса и не �
 | CommonModule `AIR_WriteAdmission` | `82d75c74-c686-41bd-bb8c-129bf3681acc` |
 | CommonModule `AIR_WriteMetadata` | `4aa280fc-2ed4-4b67-ba84-ac4ef8a45eb9` |
 | Role `AIR_HTTPWrite` | `ce971e54-0ee5-4030-8900-44efa0247362` |
+| Role `AIR_WriteOperator` | `4d842f0e-1a05-4203-b50c-bfce4abe639e` |
 | URLTemplate `Preview` | `dcc2858e-e834-49cc-9ab8-4566b28f8367` |
 | Method `Preview.POST` | `85e83897-9776-4109-81b7-a28e537f5807` |
 | Catalog `AIR_WriteOperation` | `eff25ff0-c297-4ba2-9fd0-d341f1d90dd3` |

@@ -9,7 +9,7 @@
 					<v8:content>AI HTTP Write: методы сервиса</v8:content>
 				</v8:item>
 			</Synonym>
-			<Comment>Явно назначаемая роль: только Use методов ping/info/preview/apply/status сервиса AIR_DataWrite. Без прав на данные, защищённую запись, RLS и администрирование.</Comment>
+			<Comment>Явно назначаемая транспортная роль: только Use методов AIR_DataWrite. Не даёт допуска к операциям и прав на данные или администрирование.</Comment>
 		</Properties>
 	</Role>
 </MetaDataObject>

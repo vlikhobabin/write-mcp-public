@@ -51,18 +51,18 @@
 			</UsePurposes>
 			<ScriptVariant>Russian</ScriptVariant>
 			<Vendor>ai for 1c</Vendor>
-			<Version>0.5.0</Version>
+			<Version>0.6.0</Version>
 			<DefaultLanguage>Language.Русский</DefaultLanguage>
 			<BriefInformation>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Narrow-цикл constant.set: ping/info, preview, apply и статус; допуск - фактическая полноправность текущего HTTP-сеанса по БСП.</v8:content>
+					<v8:content>Типизированные операции через preview, apply и статус; допуск - роль AIR_WriteOperator.</v8:content>
 				</v8:item>
 			</BriefInformation>
 			<DetailedInformation>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Нейтральное расширение без OData, COM, произвольного BSL/EPF и admin-маршрутов. Реализован constant.set: preview, apply и статус. writeEnabled и operations отражают допуск текущего HTTP-сеанса по БСП, а не глобальный переключатель.</v8:content>
+					<v8:content>Нейтральное расширение без OData, COM, произвольного BSL/EPF и admin-маршрутов. writeEnabled и operations отражают допуск и возможность делегированного исполнения в текущем HTTP-сеансе, а не глобальный переключатель.</v8:content>
 				</v8:item>
 			</DetailedInformation>
 			<Copyright>
@@ -83,6 +83,7 @@
 		<ChildObjects>
 			<Language>Русский</Language>
 			<Role>AIR_HTTPWrite</Role>
+			<Role>AIR_WriteOperator</Role>
 			<CommonModule>AIR_WriteCore</CommonModule>
 			<CommonModule>AIR_WriteAdmission</CommonModule>
 			<CommonModule>AIR_WriteMetadata</CommonModule>

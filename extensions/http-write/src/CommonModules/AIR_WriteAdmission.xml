@@ -9,7 +9,7 @@
 					<v8:content>AIR Write Admission</v8:content>
 				</v8:item>
 			</Synonym>
-			<Comment>Серверная политика допуска TASK-4.6: фактическая полноправность текущего HTTP-сеанса по БСП; без профиля, списка UUID, отпечатка ИБ, маркера и срока допуска.</Comment>
+			<Comment>Серверный допуск по AIR_WriteOperator для фактического именованного пользователя в обычном контексте.</Comment>
 			<Global>false</Global>
 			<ClientManagedApplication>false</ClientManagedApplication>
 			<Server>true</Server>

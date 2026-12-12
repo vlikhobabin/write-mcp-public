@@ -68,10 +68,10 @@ var infoEndpointForms = []struct {
 // the contract or restricted to the documented character set. Three info forms
 // are accepted: the 0.1.0 scaffold, the preview-only slice, and the narrow
 // active constant.set prototype. The active form may report either the legacy
-// admin_writes admission, which described a global write toggle, or
-// bsp_full_rights, which describes the current HTTP session and therefore must
-// carry the complete documented active shape. Any other admitted business
-// operation is rejected rather than advertised.
+// admin_writes admission, which described a global write toggle, or a
+// session-specific mode (bsp_full_rights or extension_operator_role), which
+// must carry the complete documented active shape. Any other admitted
+// business operation is rejected rather than advertised.
 func sanitizePayload(object map[string]any) (any, *LocalError) {
 	success, ok := object["success"].(bool)
 	if !ok || !success {
@@ -262,11 +262,11 @@ func validateInfo(result map[string]any, form infoForm) (any, *LocalError) {
 				}
 			}
 		}
-	case "bsp_full_rights":
-		// The new mode describes the current HTTP session. Require the full
+	case "bsp_full_rights", "extension_operator_role":
+		// Both modes describe the current HTTP session. Require the full
 		// documented active shape instead of inferring admission from partial
 		// or misleading optional fields.
-		if err := requireBSPFullRightsShape(result, form); err != nil {
+		if err := requireSessionAdmissionShape(result, form); err != nil {
 			return nil, err
 		}
 	}
@@ -297,12 +297,13 @@ func validateInfo(result map[string]any, form infoForm) (any, *LocalError) {
 	return result, nil
 }
 
-// requireBSPFullRightsShape enforces the documented bsp_full_rights info shape.
+// requireSessionAdmissionShape enforces the active info shape for both
+// session-specific admission modes.
 // The service keeps the five active endpoints and active capabilities for every
 // authenticated session; writeEnabled (top-level and admission) and the
 // operation arrays describe whether that session is admitted. All of them must
 // be present so a partial payload cannot be mistaken for a complete one.
-func requireBSPFullRightsShape(result map[string]any, form infoForm) *LocalError {
+func requireSessionAdmissionShape(result map[string]any, form infoForm) *LocalError {
 	if form != infoFormActive {
 		return invalidInfoResponse()
 	}
@@ -384,7 +385,7 @@ func sanitizeAdmission(raw any) (map[string]any, *LocalError) {
 			return nil, invalidInfoResponse()
 		}
 		switch mode {
-		case "scaffold_no_writes", "preview_only", "admin_writes", "bsp_full_rights":
+		case "scaffold_no_writes", "preview_only", "admin_writes", "bsp_full_rights", "extension_operator_role":
 			result["mode"] = mode
 		default:
 			return nil, invalidInfoResponse()
