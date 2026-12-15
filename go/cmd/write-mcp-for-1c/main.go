@@ -22,7 +22,7 @@ import (
 	mcpserver "write-mcp-for-1c/internal/mcp"
 )
 
-const version = "0.6.0"
+const version = "0.6.1"
 
 func main() {
 	settings, err := config.Load(os.Environ())

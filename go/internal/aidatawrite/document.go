@@ -2,6 +2,7 @@ package aidatawrite
 
 import (
 	"encoding/json"
+	"maps"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -109,7 +110,7 @@ func documentParameters(req PreviewRequest) (map[string]any, *LocalError) {
 				return nil, invalidArgument("Document identity and status fields are not writable.")
 			}
 		}
-		params["fields"] = in.Fields
+		params["fields"] = fields
 	}
 	var sections []any
 	if in.TabularSections != nil {
@@ -118,7 +119,7 @@ func documentParameters(req PreviewRequest) (map[string]any, *LocalError) {
 		if !ok || !validDocumentRequests(sections, operation, true) {
 			return nil, invalidArgument("Invalid document tabularSections, rows or selectors.")
 		}
-		params["tabularSections"] = in.TabularSections
+		params["tabularSections"] = sections
 	}
 	if operation == "update" && in.Fields == nil && len(sections) == 0 {
 		return nil, invalidArgument("document.update requires header fields or tabular section changes.")
@@ -326,9 +327,12 @@ func validDocumentProjectedSections(requested, changes, post map[string]any, bef
 		if operation == "update" && !full {
 			return false
 		}
+		requestRows, _ := arrayField(req, "rows")
+		if action == "update" && !documentSelectorsMatch(requestRows, priorRows) {
+			return false
+		}
 		for _, projection := range []map[string]any{change, after} {
 			rows, ok := arrayField(projection, "rows")
-			requestRows, _ := arrayField(req, "rows")
 			if !ok || len(rows) != len(requestRows) {
 				return false
 			}
@@ -363,6 +367,53 @@ func validDocumentProjectedSections(requested, changes, post map[string]any, bef
 		}
 	}
 	return next == len(reqs)
+}
+
+// A selector must identify exactly one pre-write row at its one-based
+// position. Index typed values once per section so that updates to many
+// distinct rows need not scan the entire section for each selector.
+func documentSelectorsMatch(requested, before []any) bool {
+	if len(requested) > len(before) {
+		return false
+	}
+	type cell struct {
+		name  string
+		value constantScalar
+	}
+	positions := make(map[cell][]int)
+	for i, raw := range before {
+		for name, field := range raw.(map[string]any) {
+			value, _ := parseConstantScalar(field, constantSnapshot, false)
+			key := cell{name, value}
+			positions[key] = append(positions[key], i)
+		}
+	}
+	for _, raw := range requested {
+		selector := raw.(map[string]any)["selector"].(map[string]any)
+		position, ok := nonNegativeInt64(selector["rowNumber"])
+		if !ok || position < 1 || position > int64(len(before)) {
+			return false
+		}
+		expected := selector["expectedFields"].(map[string]any)
+		if !scalarMapContains(before[position-1].(map[string]any), expected, constantSnapshot, constantExpected, false) {
+			return false
+		}
+		// Any second match must also share the least common expected value.
+		var candidates []int
+		for name, field := range expected {
+			value, _ := parseConstantScalar(field, constantExpected, false)
+			indices := positions[cell{name, value}]
+			if candidates == nil || len(indices) < len(candidates) {
+				candidates = indices
+			}
+		}
+		for _, i := range candidates {
+			if int64(i+1) != position && scalarMapContains(before[i].(map[string]any), expected, constantSnapshot, constantExpected, false) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func equalRowNumber(a, b any) bool {
@@ -457,7 +508,7 @@ func sanitizeDocumentResult(kind, target string, result map[string]any) (map[str
 		keys = append(keys, "tabularSections")
 		var ok bool
 		changed, ok = snapshotSections(actual["tabularSections"], true)
-		if !ok || !documentResultProjectionMatches(requested, actual) {
+		if !ok || !documentResultProjectionMatches(op, requested, actual) {
 			return nil, invalidEnvelope()
 		}
 	}
@@ -488,10 +539,9 @@ func sanitizeDocumentResult(kind, target string, result map[string]any) (map[str
 	return result, nil
 }
 
-// The receipt includes full snapshots only for the requested sections, in
-// their canonical metadata order. Replacement has a known resulting size;
-// append/update can depend on prior state that a historical receipt omits.
-func documentResultProjectionMatches(requested, actual map[string]any) bool {
+// The receipt includes full snapshots of the requested sections in metadata
+// order, but no pre-write snapshot. Validate only what the receipt can prove.
+func documentResultProjectionMatches(operation string, requested, actual map[string]any) bool {
 	requests, _ := arrayField(requested, "tabularSections")
 	readback, _ := arrayField(actual, "tabularSections")
 	if len(requests) != len(readback) {
@@ -504,7 +554,43 @@ func documentResultProjectionMatches(requested, actual map[string]any) bool {
 		if section["name"] != got["name"] {
 			return false
 		}
-		if section["action"] == "replace" && len(section["rows"].([]any)) != len(got["rows"].([]any)) {
+		if !documentResultRowsMatch(operation, section["action"].(string), section["rows"].([]any), got["rows"].([]any)) {
+			return false
+		}
+	}
+	return true
+}
+
+func documentResultRowsMatch(operation, action string, requested, actual []any) bool {
+	if action == "update" {
+		for _, raw := range requested {
+			row := raw.(map[string]any)
+			selector := row["selector"].(map[string]any)
+			position, ok := nonNegativeInt64(selector["rowNumber"])
+			if !ok || position < 1 || position > int64(len(actual)) {
+				return false
+			}
+			// New values supersede overlapping selector fields. Keep the
+			// original selector intact in the receipt returned to the caller.
+			want := maps.Clone(selector["expectedFields"].(map[string]any))
+			maps.Copy(want, row["fields"].(map[string]any))
+			if !scalarMapContains(actual[position-1].(map[string]any), want, constantSnapshot, constantExpected, false) {
+				return false
+			}
+		}
+		return true
+	}
+
+	// Only an append to an existing document may have a pre-existing prefix.
+	if action == "append" && operation == "update" && len(actual) >= len(requested) {
+		actual = actual[len(actual)-len(requested):]
+	}
+	if len(actual) != len(requested) {
+		return false
+	}
+	for i, raw := range requested {
+		fields := raw.(map[string]any)["fields"].(map[string]any)
+		if !scalarMapContains(actual[i].(map[string]any), fields, constantSnapshot, constantValue, false) {
 			return false
 		}
 	}

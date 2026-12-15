@@ -43,15 +43,17 @@ func typedConstantParameters(request PreviewRequest) (map[string]any, *LocalErro
 		return nil, invalidArgument("typed-v1 constant.set requires an exact Константа.<Имя> target and typed values.")
 	}
 	input := request.TypedConstant
-	if _, ok := parseConstantInput(input.Value, constantValue); !ok {
+	value, _, ok := parseConstantInput(input.Value, constantValue)
+	if !ok {
 		return nil, invalidArgument("parameters.value must be a supported typed-v1 value.")
 	}
-	parameters := map[string]any{"target": request.Target, "value": input.Value}
+	parameters := map[string]any{"target": request.Target, "value": value}
 	if len(input.ExpectedValue) != 0 {
-		if _, ok := parseConstantInput(input.ExpectedValue, constantExpected); !ok {
+		expected, _, ok := parseConstantInput(input.ExpectedValue, constantExpected)
+		if !ok {
 			return nil, invalidArgument("parameters.expectedValue must be a supported typed-v1 value or snapshot.")
 		}
-		parameters["expectedValue"] = input.ExpectedValue
+		parameters["expectedValue"] = expected
 	}
 	return parameters, nil
 }
@@ -73,12 +75,14 @@ type constantScalar struct {
 	value any // string or bool
 }
 
-func parseConstantInput(raw json.RawMessage, role constantValueRole) (constantScalar, bool) {
+// Send the decoded object, keeping normalization confined to plan comparisons.
+func parseConstantInput(raw json.RawMessage, role constantValueRole) (map[string]any, constantScalar, bool) {
 	object, ok := decodeJSONObject(raw)
 	if !ok {
-		return constantScalar{}, false
+		return nil, constantScalar{}, false
 	}
-	return parseConstantScalar(object, role, true)
+	scalar, valid := parseConstantScalar(object, role, true)
+	return object, scalar, valid
 }
 
 func parseConstantScalar(raw any, role constantValueRole, input bool) (constantScalar, bool) {
@@ -215,7 +219,7 @@ func typedConstantPlanMatches(plan map[string]any, input *TypedConstantInput) bo
 		return false
 	}
 	value, _ := parseConstantScalar(plan["changes"].(map[string]any)["value"], constantValue, false)
-	requested, ok := parseConstantInput(input.Value, constantValue)
+	_, requested, ok := parseConstantInput(input.Value, constantValue)
 	if !ok || value != requested {
 		return false
 	}
@@ -223,7 +227,7 @@ func typedConstantPlanMatches(plan map[string]any, input *TypedConstantInput) bo
 		return true
 	}
 	pre, _ := parseConstantScalar(plan["precondition"].(map[string]any)["expectedValue"], constantSnapshot, false)
-	expected, ok := parseConstantInput(input.ExpectedValue, constantExpected)
+	_, expected, ok := parseConstantInput(input.ExpectedValue, constantExpected)
 	return ok && pre == expected
 }
 

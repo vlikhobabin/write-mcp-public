@@ -145,7 +145,7 @@ func sanitizePreviewEnvelope(object map[string]any) (any, *LocalError) {
 		return nil, localError
 	}
 
-	return map[string]any{
+	preview := map[string]any{
 		"success":           true,
 		"schemaVersion":     json.Number("1"),
 		"operationId":       strings.ToLower(operationID),
@@ -156,7 +156,19 @@ func sanitizePreviewEnvelope(object map[string]any) (any, *LocalError) {
 		"expiresAt":         expiresAt,
 		"correlationId":     correlationID,
 		"plan":              sanitizedPlan,
-	}, nil
+	}
+	if operationKind == OperationDocumentUpdate {
+		// Derive the warning from the validated snapshot. Never forward upstream text.
+		precondition, _ := objectField(sanitizedPlan, "precondition")
+		flags, _ := objectField(precondition, "flags")
+		if sanitizeExactBool(flags, "posted", true) {
+			preview["warnings"] = []any{map[string]any{
+				"code":    "document_movements_not_recalculated",
+				"message": "Сервис не перепроводит документ и не гарантирует согласованность его движений после изменения.",
+			}}
+		}
+	}
+	return preview, nil
 }
 
 func knownOperationKind(kind string) bool {

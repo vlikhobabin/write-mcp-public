@@ -2,6 +2,7 @@ package aidatawrite
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 )
 
@@ -591,7 +592,7 @@ func sanitizeLimits(raw any) (map[string]any, *LocalError) {
 			}
 		}
 		for key, value := range map[string]string{
-			"maxTokenLength": "256", "maxIdempotencyKeyLength": "128", "maxRegisterSetRecords": "100",
+			"maxTokenLength": strconv.Itoa(MaxPreviewTokenLength), "maxIdempotencyKeyLength": "128", "maxRegisterSetRecords": "100",
 		} {
 			if jsonNumberEquals(caps[key], value) {
 				cleanCaps[key] = caps[key]

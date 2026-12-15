@@ -1,4 +1,4 @@
-# AIDataWrite 0.6.0 и Write MCP для 1С
+# AIDataWrite 0.6.1 и Write MCP для 1С
 
 **Предварительная поставка, не для production.** `AIDataWrite` — расширение
 1С:Предприятия. Оно готовит план без записи, применяет подтверждённое
@@ -37,10 +37,10 @@ Word-копии: [1С](docs/1c-developer-guide-ru.docx),
 
 | Режим интерфейса | Файл | SHA-256 |
 |---|---|---|
-| `TaxiEnableVersion8_2` (вариант БИТ.Финанс) | `AIDataWrite-BitFinance.cfe` | `c165504d6c5c11cdea15eb855799ece700d521bb6ea1fc65ca069f5d8eeaa4ee` |
-| `Taxi` (чистое Такси) | `AIDataWrite-Taxi.cfe` | `e18b69ad40bb42984259e2b306d532e52695c5b35c18167e5d3b3b00ba68793b` |
+| `TaxiEnableVersion8_2` (вариант БИТ.Финанс) | `AIDataWrite-BitFinance.cfe` | `2e97db301e184696f9326a38163e6cbd6a337ca7fbbe36ef301455fe1f9b7c19` |
+| `Taxi` (чистое Такси) | `AIDataWrite-Taxi.cfe` | `1304652ac2b4ca96d6d45739ae56ca848dac72aaaa58b741a882441555e6416c` |
 
-Скачайте выбранный файл из [релиза v0.6.0](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.6.0). Там же находятся
+Скачайте выбранный файл из [релиза v0.6.1](https://github.com/vlikhobabin/write-mcp-public/releases/tag/v0.6.1). Там же находятся
 `write-mcp-for-1c-linux-amd64`, `write-mcp-for-1c-windows-amd64.exe` и `SHA256SUMS`.
 Для полного комплекта на Linux выполните `sha256sum -c SHA256SUMS`; для
 отдельных файлов сравните хеши с соответствующими строками. Перед установкой

@@ -35,11 +35,11 @@ func movementType(raw any, accounting bool) (string, bool) {
 	}
 	switch k {
 	case "string":
-		_, n := movementInt(m["length"])
+		_, n := nonNegativeInt64(m["length"])
 		ok = n && exactKeys(m, "kind", "tag", "length", "allowedLength") && knownLabelString(m["allowedLength"], "fixed", "variable")
 	case "number":
-		digits, d := movementInt(m["digits"])
-		frac, f := movementInt(m["fractionDigits"])
+		digits, d := nonNegativeInt64(m["digits"])
+		frac, f := nonNegativeInt64(m["fractionDigits"])
 		ok = d && f && digits >= frac && exactKeys(m, "kind", "tag", "digits", "fractionDigits", "allowedSign") && knownLabelString(m["allowedSign"], "nonNegative", "any")
 	case "boolean":
 		ok = exactKeys(m, "kind", "tag")
@@ -163,8 +163,8 @@ func validMovementSchema(plan map[string]any, rows []movementRow, accounting boo
 		chartTag = "ПланСчетовСсылка." + strings.TrimPrefix(chart, "ПланСчетов.")
 		subTag = "ПланВидовХарактеристикСсылка." + strings.TrimPrefix(sub, "ПланВидовХарактеристик.")
 		var m bool
-		max, m = movementInt(schema["maxSubkonto"])
-		length, l := movementInt(schema["periodAdjustmentLength"])
+		max, m = nonNegativeInt64(schema["maxSubkonto"])
+		length, l := nonNegativeInt64(schema["periodAdjustmentLength"])
 		if !m || max == 0 || max > MaxAccountingSubkonto || !l || length > 3 || !countEquals(plan["maxSubkonto"], int(max)) {
 			return false
 		}

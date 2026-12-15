@@ -258,7 +258,7 @@ func applyToolSchema() map[string]any {
 			"previewToken": map[string]any{
 				"type":      "string",
 				"minLength": 1,
-				"maxLength": 1024,
+				"maxLength": aidatawrite.MaxPreviewTokenLength,
 			},
 			"idempotencyKey": map[string]any{
 				"type":      "string",

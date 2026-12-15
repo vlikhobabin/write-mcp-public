@@ -42,9 +42,12 @@ const (
 	// OwnerCatalogName is the exact owner metadata name.
 	OwnerCatalogName = "ПланВидовХарактеристик.ДополнительныеРеквизитыИСведения"
 
-	maxValueLength = 65536
-	maxTokenLength = 1024
-	maxKeyLength   = 128
+	// MaxPreviewTokenLength is the character limit shared by preview, apply and the MCP schema.
+	MaxPreviewTokenLength = 256
+
+	maxRequestBytes = 262144
+	maxValueLength  = 65536
+	maxKeyLength    = 128
 )
 
 var canonicalOperationOrder = []string{
@@ -110,6 +113,23 @@ type applyRequestBody struct {
 	IdempotencyKey string `json:"idempotencyKey"`
 }
 
+// Measure the exact JSON body before entering the HTTP path. A local size
+// rejection must never be classified as an unconfirmed apply.
+func encodeOperationRequest(value any) ([]byte, *LocalError) {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(value); err != nil {
+		return nil, requestEncodingError()
+	}
+	// Encode appends a newline that is not part of the compact request.
+	body := bytes.TrimSuffix(buf.Bytes(), []byte{'\n'})
+	if len(body) > maxRequestBytes {
+		return nil, invalidArgument("The JSON request body exceeds " + strconv.Itoa(maxRequestBytes) + " bytes.")
+	}
+	return body, nil
+}
+
 // Preview asks AIDataWrite for a new immutable plan. It never mutates data and
 // never retries.
 func (c *Client) Preview(ctx context.Context, request PreviewRequest) (any, *LocalError) {
@@ -121,6 +141,8 @@ func (c *Client) Preview(ctx context.Context, request PreviewRequest) (any, *Loc
 		return nil, invalidArgument("correlationId must be 1..128 characters of [A-Za-z0-9._:-].")
 	}
 
+	// Use decoded parameters throughout. A nested json.RawMessage would keep
+	// the MCP client's escaping even when the HTTP encoder disables it.
 	wire := map[string]any{
 		"schemaVersion": 1,
 		"operationKind": request.OperationKind,
@@ -129,9 +151,9 @@ func (c *Client) Preview(ctx context.Context, request PreviewRequest) (any, *Loc
 	if request.DescriptorVersion != 0 {
 		wire["descriptorVersion"] = request.DescriptorVersion
 	}
-	body, err := json.Marshal(wire)
-	if err != nil {
-		return nil, requestEncodingError()
+	body, localError := encodeOperationRequest(wire)
+	if localError != nil {
+		return nil, localError
 	}
 
 	response, localError := c.do(ctx, http.MethodPost, PreviewPath, body, request.CorrelationID)
@@ -322,7 +344,7 @@ func (c *Client) Apply(ctx context.Context, request ApplyRequest) (any, *LocalEr
 		return nil, invalidArgument("operationId must be a canonical UUID.")
 	}
 	if !validPreviewToken(request.PreviewToken) {
-		return nil, invalidArgument("previewToken is missing or malformed.")
+		return nil, invalidArgument("previewToken must contain 1.." + strconv.Itoa(MaxPreviewTokenLength) + " characters without whitespace or control characters.")
 	}
 	if !validIdempotencyKey(request.IdempotencyKey) {
 		return nil, invalidArgument("idempotencyKey must be 1..128 characters of [A-Za-z0-9._:-].")
@@ -331,14 +353,14 @@ func (c *Client) Apply(ctx context.Context, request ApplyRequest) (any, *LocalEr
 		return nil, invalidArgument("correlationId must be 1..128 characters of [A-Za-z0-9._:-].")
 	}
 
-	body, err := json.Marshal(applyRequestBody{
+	body, localError := encodeOperationRequest(applyRequestBody{
 		SchemaVersion:  1,
 		OperationID:    operationID,
 		PreviewToken:   request.PreviewToken,
 		IdempotencyKey: request.IdempotencyKey,
 	})
-	if err != nil {
-		return nil, requestEncodingError()
+	if localError != nil {
+		return nil, localError
 	}
 
 	response, localError := c.do(ctx, http.MethodPost, ApplyPath, body, request.CorrelationID)
@@ -694,12 +716,17 @@ func refusalOperationMatches(route routeKind, code string, object map[string]any
 	if route == routeMetadata {
 		return envelopeID == ""
 	}
-	if route == routeApply && (code == "target_not_found" || code == "conflict") {
-		// Target lookup and schema/plan checks can fail before binding a
-		// known operation. Require its exact refusal envelope and ID; a
-		// terminal conflict is instead a validated failed operation receipt.
-		return envelopeID != "" && requestedID != "" && strings.EqualFold(envelopeID, requestedID) &&
-			exactKeys(object, "success", "schemaVersion", "code", "message", "details", "correlationId", "operationId")
+	if route == routeApply {
+		// Only the exact §6.3 refusal proves that this apply was rejected.
+		// Even a partial receipt alongside it leaves the outcome unknown.
+		keys := []string{"success", "schemaVersion", "code", "message", "details", "correlationId"}
+		if envelopeID != "" {
+			keys = append(keys, "operationId")
+		} else if code == "target_not_found" || code == "conflict" {
+			// These pre-binding checks always concern a known operation.
+			return false
+		}
+		return requestedID != "" && operationMatches(envelopeID, requestedID) && exactKeys(object, keys...)
 	}
 	return operationMatches(envelopeID, requestedID)
 }
@@ -945,7 +972,7 @@ func isCanonicalUUID(value string) bool {
 }
 
 func validPreviewToken(value string) bool {
-	if len(value) == 0 || len(value) > maxTokenLength || !utf8.ValidString(value) {
+	if value == "" || !utf8.ValidString(value) || utf8.RuneCountInString(value) > MaxPreviewTokenLength {
 		return false
 	}
 	for _, character := range value {

@@ -79,7 +79,7 @@ func catalogParameters(req PreviewRequest) (map[string]any, *LocalError) {
 			if !ok || !validRowSelector(selector, true) {
 				return nil, invalidArgument("Invalid row selector.")
 			}
-			p["selector"] = in.Selector
+			p["selector"] = selector
 		} else if len(in.Selector) != 0 {
 			return nil, invalidArgument("Row add does not accept selector.")
 		}
@@ -88,7 +88,7 @@ func catalogParameters(req PreviewRequest) (map[string]any, *LocalError) {
 			if !ok || !validTypedFields(fields, constantValue, true, false, true) {
 				return nil, invalidArgument("Expected nonempty typed row fields.")
 			}
-			p["fields"] = in.Fields
+			p["fields"] = fields
 		} else if len(in.Fields) != 0 {
 			return nil, invalidArgument("Row delete does not accept fields.")
 		}
@@ -101,7 +101,7 @@ func catalogParameters(req PreviewRequest) (map[string]any, *LocalError) {
 			if !ok || !validCatalogChanges(fields, req.Target, req.OperationKind, effectiveDescriptor(req.DescriptorVersion), true) {
 				return nil, invalidArgument("Invalid catalog update fields.")
 			}
-			p["fields"] = in.Fields
+			p["fields"] = fields
 		} else if len(in.Fields) != 0 {
 			return nil, invalidArgument("This operation does not accept fields.")
 		}

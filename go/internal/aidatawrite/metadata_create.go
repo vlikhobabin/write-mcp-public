@@ -30,7 +30,7 @@ func metadataCreateParameters(req PreviewRequest) (map[string]any, *LocalError) 
 	// Known optional fields with unsuitable values can be individually skipped by
 	// AIDataWrite. Do not preempt that policy by validating values against an
 	// invented schema or the older ObjectFields codec.
-	return map[string]any{"target": req.Target, "mode": in.Mode, "objectKind": req.ObjectKind, "fields": in.Fields}, nil
+	return map[string]any{"target": req.Target, "mode": in.Mode, "objectKind": req.ObjectKind, "fields": fields}, nil
 }
 
 func metadataCreateScalar(raw any, input bool) (constantScalar, bool) {

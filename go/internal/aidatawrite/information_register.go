@@ -45,14 +45,14 @@ func informationParameters(req PreviewRequest) (map[string]any, *LocalError) {
 		if _, ok := informationRows(records, filter, "fields", true); !ok {
 			return nil, invalidArgument("Invalid bounded set records, keys or fields.")
 		}
-		params["filter"], params["records"] = in.Filter, in.Records
+		params["filter"], params["records"] = filter, records
 		return params, nil
 	}
 	key, k := decodeJSONObject(in.Key)
 	if in.Filter != nil || in.Records != nil || !k || !validInformationKey(key, true) {
 		return nil, invalidArgument("Record operations require a complete typed key.")
 	}
-	params["key"] = in.Key
+	params["key"] = key
 	if op == "delete" {
 		if in.Fields != nil {
 			return nil, invalidArgument("Record delete does not accept fields.")
@@ -62,7 +62,7 @@ func informationParameters(req PreviewRequest) (map[string]any, *LocalError) {
 		if _, f := typedMap(fields, constantValue, true, op == "update", true); !decoded || !f || !disjointMaps(fields, key) {
 			return nil, invalidArgument("fields must contain typed resources and attributes, not key fields.")
 		}
-		params["fields"] = in.Fields
+		params["fields"] = fields
 	}
 	return params, nil
 }
@@ -322,7 +322,7 @@ func sanitizeInformationResult(kind, target string, result map[string]any) (map[
 		if !exactKeys(result, "target", "filter", "count", "records") || !ok || !validInformationKey(filter, false) {
 			return nil, invalidEnvelope()
 		}
-		if _, ok := informationArea(result, filter); !ok {
+		if rows, ok := informationArea(result, filter); !ok || (op == "append" && len(rows) == 0) {
 			return nil, invalidEnvelope()
 		}
 		return result, nil

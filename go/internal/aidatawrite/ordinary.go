@@ -76,6 +76,18 @@ func scalarMapContains(a, b map[string]any, aRole, bRole constantValueRole, bInp
 	return true
 }
 
+func nonNegativeInt64(raw any) (int64, bool) {
+	n, ok := raw.(json.Number)
+	if !ok {
+		return 0, false
+	}
+	v := boundedRational(n.String())
+	if v == nil || !v.IsInt() || !v.Num().IsInt64() || v.Sign() < 0 {
+		return 0, false
+	}
+	return v.Num().Int64(), true
+}
+
 func arrayField(obj map[string]any, key string) ([]any, bool) {
 	a, ok := obj[key].([]any)
 	return a, ok
@@ -87,7 +99,7 @@ func decodeJSONArray(raw json.RawMessage) ([]any, bool) {
 	wrapped := append([]byte(`{"array":`), raw...)
 	wrapped = append(wrapped, '}')
 	o, ok := decodeJSONObject(wrapped)
-	if !ok {
+	if !ok || len(o) != 1 {
 		return nil, false
 	}
 	return arrayField(o, "array")

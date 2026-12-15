@@ -1,7 +1,6 @@
 package aidatawrite
 
 import (
-	"encoding/json"
 	"reflect"
 	"regexp"
 	"strings"
@@ -90,17 +89,6 @@ func movementReference(raw any, prefix string, input bool) bool {
 	v, _ := stringField(obj, "value")
 	return qualifiedTarget(tag, prefix) && isUUID(v) && (input || v == strings.ToLower(v)) && v != "00000000-0000-0000-0000-000000000000"
 }
-func movementInt(raw any) (int64, bool) {
-	n, ok := raw.(json.Number)
-	if !ok {
-		return 0, false
-	}
-	v := boundedRational(n.String())
-	if v == nil || !v.IsInt() || !v.Num().IsInt64() || v.Sign() < 0 {
-		return 0, false
-	}
-	return v.Num().Int64(), true
-}
 
 type movementRow struct {
 	line          int64
@@ -148,7 +136,7 @@ func movementRows(raw any, accounting, numbered bool, role constantValueRole, in
 		r := movementRow{}
 		if numbered {
 			keys = append(keys, "lineNumber")
-			n, ok := movementInt(obj["lineNumber"])
+			n, ok := nonNegativeInt64(obj["lineNumber"])
 			if !ok || n == 0 || n > MaxMovementLineNumber || seen[n] {
 				return nil, false
 			}
@@ -273,7 +261,7 @@ func movementParameters(req PreviewRequest) (map[string]any, *LocalError) {
 	if !accounting && len(before) > 0 && len(delta) > 0 && !reflect.DeepEqual(movementNames(before[0].fields), movementNames(delta[0].fields)) {
 		return nil, invalidArgument("All movement rows must use the same full field projection.")
 	}
-	return map[string]any{"target": req.Target, "mode": in.Mode, "registrar": in.Registrar, "expectedRecords": in.ExpectedRecords, "records": in.Records}, nil
+	return map[string]any{"target": req.Target, "mode": in.Mode, "registrar": registrar, "expectedRecords": expected, "records": records}, nil
 }
 
 func sanitizeMovementPlan(kind string, plan map[string]any) (map[string]any, *LocalError) {
